@@ -1325,7 +1325,7 @@ const menuGroups=[
 {name:'Financeiro',icon:'◉',children:[['Pagamentos','Pagamentos'],['Transações','Transações'],['Conciliação','Conciliação'],['Meios de pagamento','Meios de pagamento']]},
 {name:'Relatórios',icon:'▦',children:[['Relatórios de vendas','Relatórios de vendas'],['Analíticos','Analíticos']]}]},
 
-{title:'Simulação',items:[{name:'Simulação',icon:'◇',children:[['Simulador B2B','Simulador B2B'],['Simulador de frete','Simulador de frete']]}]},
+{title:'Simulação',items:[{name:'Simulação',icon:'◇',children:[['Simulador B2B','Simulador B2B'],['Simulador de frete','Simulador de frete'],['Simulador de pagamento','Simulador de pagamento']]}]},
 {title:'Plataforma',items:[
 {name:'Integrações',icon:'⇄',children:[['Integrações','Integrações'],['Monitoramento de logs','Monitoramento de logs'],['Filas e replicação','Filas e replicação'],['Webhooks','Webhooks'],['APIs e webhooks','APIs e webhooks'],['ERPs e middleware','ERPs e middleware'],['Hub Integration','Hub Integration']]},
 {name:'Configurações',icon:'⚙',children:[['Configurações gerais','Configurações'],['Meios de entrega','Meios de entrega'],['Meios de pagamento','Meios de pagamento'],['Tarefas e cache','Tarefas e cache'],['Usuários e permissões','Usuários e permissões'],['Segurança e privacidade','Segurança e privacidade'],['Auditoria e logs','Auditoria e logs'],['Suporte','Suporte']]}]}
@@ -1462,7 +1462,7 @@ function newOldMenuGroups(){
  const remaining=extras.filter(x=>!exclusive.some(y=>y[1]===x[1]));
  return [
   {title:'Admin atual · menus',items:legacy},
-  {title:'Simulação',items:[{name:'Simulação',icon:'◇',children:[['Simulador B2B','Simulador B2B'],['Simulador de frete','Simulador de frete']]}]},
+  {title:'Simulação',items:[{name:'Simulação',icon:'◇',children:[['Simulador B2B','Simulador B2B'],['Simulador de frete','Simulador de frete'],['Simulador de pagamento','Simulador de pagamento']]}]},
   {title:'Recursos vNext',items:[
     {name:'Visão e inteligência',icon:'✦',children:exclusive},
     ...(remaining.length?[{name:'Outros recursos',icon:'▧',children:remaining}]:[])
@@ -4042,11 +4042,11 @@ function renderVnextB2B(page='Regras B2B'){
 /* Ferramenta de planejamento: resultados locais sem consulta a transportadoras ou tabelas reais. */
 const FREIGHT_UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 const FREIGHT_REGIONS={AC:'Norte',AL:'Nordeste',AP:'Norte',AM:'Norte',BA:'Nordeste',CE:'Nordeste',DF:'Centro-Oeste',ES:'Sudeste',GO:'Centro-Oeste',MA:'Nordeste',MT:'Centro-Oeste',MS:'Centro-Oeste',MG:'Sudeste',PA:'Norte',PB:'Nordeste',PR:'Sul',PE:'Nordeste',PI:'Nordeste',RJ:'Sudeste',RN:'Nordeste',RS:'Sul',RO:'Norte',RR:'Norte',SC:'Sul',SP:'Sudeste',SE:'Nordeste',TO:'Norte'};
-const FREIGHT_DEFAULTS={originCep:'01001000',originUf:'SP',destinationCep:'90010000',destinationUf:'RS',deliveryId:'',weight:1,length:30,width:20,height:15,subtotal:200};
+const FREIGHT_DEFAULTS={channel:'Loja virtual',originCep:'01001000',originUf:'SP',destinationCep:'90010000',destinationUf:'RS',deliveryId:'',weight:1,length:30,width:20,height:15,subtotal:200};
 const freightDraft={...FREIGHT_DEFAULTS};
-function freightDeliveryOptions(){
+function freightDeliveryOptions(channel=freightDraft.channel){
  const configured=registerRows('Meios de entrega').filter(item=>item.status==='Ativo'&&item.name);
- if(configured.length)return configured.map(item=>({id:String(item.internalId||item.code||item.name),name:item.name,type:item.type||'Transportadora',source:'cadastro'}));
+ if(configured.length)return configured.filter(item=>simulationChannelMatches(item.channel,channel)).map(item=>({id:String(item.internalId||item.code||item.name),name:item.name,type:item.type||'Transportadora',source:'cadastro'}));
  // Meios já apresentados no detalhamento de pedidos: referência quando nenhum meio ativo foi cadastrado.
  return [...new Set(Object.values(mockShipping).map(item=>item.method).filter(Boolean))].map(name=>({id:'example:'+name,name,type:'Entrega',source:'referência'}));
 }
@@ -4054,12 +4054,12 @@ function renderFreightSimulator(){
  const d=freightDraft;
  const ufOptions=value=>FREIGHT_UFS.map(uf=>'<option value="'+uf+'" '+(value===uf?'selected':'')+'>'+uf+'</option>').join('');
  const numberField=(name,label,value)=>'<label class="sim-field"><span>'+label+'</span><input id="freight-'+name+'" type="number" min="0.01" max="100000" step="0.01" value="'+esc(value)+'"></label>';
- const options=freightDeliveryOptions();
+ const options=freightDeliveryOptions(d.channel);
  if(!options.some(item=>item.id===d.deliveryId))d.deliveryId=options[0]?.id||'';
  const deliverySelect=options.length?'<select id="freight-deliveryId" required>'+options.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===d.deliveryId?'selected':'')+'>'+esc(item.name)+' · '+esc(item.type)+'</option>').join('')+'</select>':'<select id="freight-deliveryId" disabled><option>Nenhum meio de entrega disponível</option></select>';
  const cepField=(name,label,value)=>'<label class="sim-field"><span>'+label+'</span><input id="freight-'+name+'" type="text" inputmode="numeric" maxlength="9" value="'+esc(value)+'" placeholder="00000-000" autocomplete="postal-code"></label>';
  return '<section class="simulation-heading"><h2>Simulador de frete</h2><p>Informe origem, destino e selecione o meio de entrega para testar um cenário.</p></section>'+
- '<section class="panel simulation-card"><div class="simulation-section-heading"><h3>Origem e destino</h3></div><div class="simulation-grid">'+
+ '<section class="panel simulation-card"><div class="simulation-section-heading"><h3>Origem e destino</h3></div><div class="simulation-grid">'+simulationChannelSelect('freight-channel',d.channel)+
  cepField('originCep','CEP de origem',d.originCep)+
  '<label class="sim-field"><span>UF de origem</span><select id="freight-originUf">'+ufOptions(d.originUf)+'</select></label>'+
  cepField('destinationCep','CEP de destino',d.destinationCep)+
@@ -4073,16 +4073,17 @@ function renderFreightSimulator(){
 }
 function bindFreightSimulator(target,page){
  if(page!=='Simulador de frete')return;
- const ids=['originCep','originUf','destinationCep','destinationUf','deliveryId','weight','length','width','height','subtotal'];
+ const ids=['channel','originCep','originUf','destinationCep','destinationUf','deliveryId','weight','length','width','height','subtotal'];
  const read=()=>{ids.forEach(key=>{const el=target.querySelector('#freight-'+key);if(!el||el.disabled)return;freightDraft[key]=['weight','length','width','height','subtotal'].includes(key)?Number(el.value):el.value.trim()})};
+ target.querySelector('#freight-channel')?.addEventListener('change',()=>{read();renderActiveModule(page)});
  const cepValid=cep=>/^\d{5}-?\d{3}$/.test(cep);
  target.querySelector('#freightCalculate')?.addEventListener('click',()=>{
   read();
   const d=freightDraft;
   const result=target.querySelector('#freightResult');
-  const delivery=freightDeliveryOptions().find(item=>item.id===d.deliveryId);
+  const delivery=freightDeliveryOptions(d.channel).find(item=>item.id===d.deliveryId);
   if(!cepValid(d.originCep)||!cepValid(d.destinationCep)){result.innerHTML='<p class="sim-error" role="alert">Informe CEPs válidos de origem e destino, com 8 dígitos.</p>';return}
-  if(!FREIGHT_UFS.includes(d.originUf)||!FREIGHT_UFS.includes(d.destinationUf)||!delivery){result.innerHTML='<p class="sim-error" role="alert">Selecione as UFs e um meio de entrega válido.</p>';return}
+  if(!simulationChannels().some(x=>x.name===d.channel)||!FREIGHT_UFS.includes(d.originUf)||!FREIGHT_UFS.includes(d.destinationUf)||!delivery){result.innerHTML='<p class="sim-error" role="alert">Selecione um canal, as UFs e um meio de entrega válido.</p>';return}
   if(![d.weight,d.length,d.width,d.height].every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(d.subtotal)||d.subtotal<0){result.innerHTML='<p class="sim-error" role="alert">Informe peso, dimensões e valor válidos.</p>';return}
   const volumetric=d.length*d.width*d.height/6000;
   const charged=Math.max(d.weight,volumetric);
@@ -4093,10 +4094,81 @@ function bindFreightSimulator(target,page){
   const base=(14+charged*4.8)*factor;
   const total=base+d.subtotal*0.005;
   const days=Math.ceil((sameUf?3:sameRegion?5:8));
-  result.innerHTML='<div class="simulation-result"><div><small>Meio selecionado</small><strong>'+esc(delivery.name)+'</strong></div><div><small>Rota</small><strong>'+esc(d.originUf)+' → '+esc(d.destinationUf)+'</strong></div><div><small>Peso considerado</small><strong>'+charged.toFixed(2).replace('.',',')+' kg</strong></div><div><small>Valor de referência</small><strong>'+fmtMoney(total)+'</strong></div><div><small>Prazo de referência</small><strong>'+days+' dias úteis</strong></div></div><p class="hint">Estimativa genérica baseada nas UFs e no peso. Os CEPs identificam o cenário, mas não são consultados em serviços externos. O meio selecionado não altera o cálculo: preços e prazos reais dependem da tabela ou API desse meio.</p>';
+  result.innerHTML='<div class="simulation-result"><div><small>Canal</small><strong>'+esc(d.channel)+'</strong></div><div><small>Meio selecionado</small><strong>'+esc(delivery.name)+'</strong></div><div><small>Rota</small><strong>'+esc(d.originUf)+' → '+esc(d.destinationUf)+'</strong></div><div><small>Peso considerado</small><strong>'+charged.toFixed(2).replace('.',',')+' kg</strong></div><div><small>Valor de referência</small><strong>'+fmtMoney(total)+'</strong></div><div><small>Prazo de referência</small><strong>'+days+' dias úteis</strong></div></div><p class="hint">Estimativa genérica baseada nas UFs e no peso. Os CEPs identificam o cenário, mas não são consultados em serviços externos. O meio selecionado não altera o cálculo: preços e prazos reais dependem da tabela ou API desse meio.</p>';
  });
  target.querySelector('#freightReset')?.addEventListener('click',()=>{Object.assign(freightDraft,FREIGHT_DEFAULTS);renderActiveModule(page)});
 }
+
+/* Simuladores compartilham os canais ativos do cadastro local. */
+function simulationChannels(){
+ const rows=registerRows('Lojas e canais');
+ return rows.length?rows.filter(x=>x.status==='Ativo').map(x=>({name:x.name||x.code,type:x.type||x.name})):['Loja virtual','B2B','Marketplace','PDV'].map(name=>({name,type:name}));
+}
+function simulationChannelMatches(rule,channel){
+ const norm=x=>String(x??'').trim().toLocaleLowerCase('pt-BR');
+ const type=simulationChannels().find(x=>x.name===channel)?.type;
+ return !rule||['todos','todos os canais','all',norm(channel),norm(type)].includes(norm(rule));
+}
+function simulationChannelSelect(id,current){
+ const options=simulationChannels();
+ return '<label class="sim-field"><span>Canal</span><select id="'+id+'" required><option value="">Selecione o canal</option>'+options.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===current?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
+}
+function renderPaymentSimulator(){
+ const field=(id,label,type,value,attrs='')=>'<label class="sim-field"><span>'+label+'</span><input id="ps-'+id+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
+ const select=(id,label,options)=>'<label class="sim-field"><span>'+label+'</span><select id="ps-'+id+'">'+options.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></label>';
+ return '<p class="hint">Valide condições comerciais e promoções sem efetuar cobranças.</p><section class="panel simulation-card"><div class="simulation-section-heading"><h3>Contexto da compra</h3></div><div class="simulation-grid">'+
+ simulationChannelSelect('ps-channel','Loja virtual')+field('subtotal','Subtotal dos produtos (R$)','number','300','min="0.01" step="0.01"')+field('freight','Frete (R$)','number','20','min="0" step="0.01"')+
+ field('sku','SKU único do carrinho (opcional)','text','')+field('group','Grupo de cliente (opcional)','text','')+field('coupon','Cupom (opcional)','text','')+
+ '</div><div class="simulation-section-heading"><h3>Condições de pagamento</h3></div><div class="simulation-grid">'+
+ select('provider','Provedor',paymentConfigProviders.map(id=>[id,solutionCatalog.find(x=>x.id===id)?.name||id]))+
+ select('method','Forma de pagamento',[['credit','Cartão de crédito'],['pix','Pix'],['boleto','Boleto'],['debit','Cartão de débito']])+
+ select('brand','Bandeira',[['','Selecione'],['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['diners','Diners'],['discover','Discover'],['jcb','JCB']])+
+ field('installments','Parcelas','number','1','min="1" max="99" step="1"')+
+ '</div><div class="simulation-actions"><button class="primary" type="button" id="ps-run">Simular pagamento</button><button type="button" id="ps-reset">Limpar</button></div><div id="ps-result" aria-live="polite"></div></section>';
+}
+function bindPaymentSimulator(target,page){
+ if(page!=='Simulador de pagamento')return;
+ const get=k=>target.querySelector('#ps-'+k),val=k=>get(k).value.trim(),result=get('result');
+ const sync=()=>{const credit=val('method')==='credit',card=credit||val('method')==='debit';get('installments').disabled=!credit;get('brand').disabled=!card;if(!credit)get('installments').value='1';result.innerHTML='';};
+ get('method').addEventListener('change',sync);sync();
+ target.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{result.innerHTML=''}));
+ get('reset').addEventListener('click',()=>renderActiveModule(page));
+ get('run').addEventListener('click',()=>{
+  const subtotal=Number(val('subtotal')),freight=Number(val('freight')),n=Number(val('installments')),method=val('method'),c=paymentConfigData(val('provider')),channel=val('channel');
+  if(!simulationChannels().some(x=>x.name===channel)||!val('subtotal')||!val('freight')||!Number.isFinite(subtotal)||subtotal<=0||!Number.isFinite(freight)||freight<0||!Number.isInteger(n)||n<1){result.innerHTML='<p class="sim-error" role="alert">Selecione um canal e informe valores e parcelas válidos.</p>';return}
+  const reasons=[],checks=[],eligible=[],norm=x=>String(x??'').trim().toLocaleLowerCase('pt-BR'),tokens=x=>String(x??'').split(/[,;\n]+/).map(norm).filter(Boolean);
+  if(c.providerStatus!=='active')reasons.push('Provedor inativo.');
+  if(!c.methods[method])reasons.push('Forma de pagamento não habilitada.');
+  if(!simulationChannelMatches(({store:'Loja virtual',b2b:'B2B',all:'all'})[c.allowedChannels]||c.allowedChannels,channel))reasons.push('Canal não permitido para o provedor.');
+  if(['credit','debit'].includes(method)&&(!val('brand')||!c.cardBrands[val('brand')]))reasons.push('Informe uma bandeira habilitada.');
+  if(method==='credit'&&n>Number(c.installments))reasons.push('Quantidade de parcelas superior ao limite configurado.');
+  const rows=[...registerRows('Promoções'),...registerRows('Cupons').map(p=>({...p,kind:'Cupom'}))];
+  for(const p of rows){
+   const name=p.name||p.code,fail=[];
+   if(!['ativo','ativa'].includes(norm(p.status)))fail.push('Inativa');
+   let today;try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const d=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=d.year+'-'+d.month+'-'+d.day}catch(e){}
+   if(!p.start||!p.end||!today||today<p.start||today>p.end)fail.push('Fora da vigência ou vigência indefinida');
+   if(!simulationChannelMatches(p.channel,channel))fail.push('Canal diferente');
+   if(subtotal<Number(p.minSubtotal||0))fail.push('Subtotal abaixo do mínimo');
+   if(p.kind==='Vale')fail.push('Vale exige validação de saldo');
+   if((p.kind==='Cupom'||p.couponCode)&&(!val('coupon')||norm(val('coupon'))!==norm(p.couponCode||p.code)))fail.push('Cupom ausente ou divergente');
+   if(tokens(p.eligibleSkus).length&&!tokens(p.eligibleSkus).includes(norm(val('sku'))))fail.push('SKU não elegível ou não informado');
+   if(tokens(p.eligibleGroups).length&&!tokens(p.eligibleGroups).includes(norm(val('group'))))fail.push('Grupo não elegível ou não informado');
+   if(Number(p.usageLimit)>0)fail.push('Limite de uso exige histórico real');
+   if(!c.promotionsEnabled)fail.push('Promoções desabilitadas no provedor');
+   const type=p.discountType,amount=Number(p.discount);
+   if(!['Percentual','Valor fixo','Frete grátis'].includes(type)||(type!=='Frete grátis'&&(!Number.isFinite(amount)||amount<=0||(type==='Percentual'&&amount>100))))fail.push('Benefício não configurado ou inválido');
+   if(fail.length)checks.push([name,'Não aplicada',fail.join('; ')]);else eligible.push({p,name});
+  }
+  const evaluate=list=>{let items=subtotal,ship=freight;for(const x of list){if(x.p.discountType==='Frete grátis')ship=0;else items=Math.max(0,items-(x.p.discountType==='Percentual'?items*Number(x.p.discount)/100:Number(x.p.discount)))}return Math.round((subtotal+freight-items-ship)*100)/100};
+  const choices=[[],...eligible.map(x=>[x]),eligible.filter(x=>x.p.stacking==='Sim')];choices.sort((a,b)=>evaluate(b)-evaluate(a));const applied=choices[0],discount=evaluate(applied),total=Math.max(0,Math.round((subtotal+freight-discount)*100)/100);
+  for(const x of eligible)checks.push([x.name,applied.includes(x)?'Aplicada':'Não acumulada',applied.includes(x)?'Elegível no cenário':'Outro benefício mais vantajoso']);
+  const cents=Math.round(total*100),base=Math.floor(cents/n),last=cents-base*(n-1);
+  if(method==='credit'&&n>1&&base/100<Number(c.minInstallment||0))reasons.push('Valor da parcela abaixo do mínimo configurado.');
+  result.innerHTML='<div class="simulation-section-heading"><h3>Resultado da validação</h3></div><p class="'+(reasons.length?'sim-error':'hint')+'">'+esc(reasons.length?reasons.join(' '):'Condições compatíveis com o cadastro local.')+'</p><div class="simulation-result">'+[['Canal',channel],['Valor original',fmtMoney(subtotal+freight)],['Descontos',fmtMoney(discount)],['Total estimado',fmtMoney(total)],['Parcelamento sem juros',n>1?(n-1)+' × '+fmtMoney(base/100)+' + '+fmtMoney(last/100):fmtMoney(total)]].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div><div class="simulation-section-heading"><h3>Validação de promoções e cupons</h3></div>'+(checks.length?demoTable(['Promoção','Resultado','Motivo'],checks):'<p class="hint">Nenhuma promoção ou cupom cadastrado.</p>')+'<p class="hint">Estimativa local, sem consulta ao gateway ou motor real de promoções. Sem juros. Acumulação demonstrativa pelo maior desconto isolado ou conjunto acumulável; não valida histórico de uso.</p>';
+ });
+}
+
 function renderVnextHelp(page){return '';}
 
 function bindVnextDomain(target,page){
@@ -4303,7 +4375,7 @@ function removeDuplicatePageHeading(target){
  const heading=Array.from(target.querySelectorAll('h1,h2')).find(el=>!el.closest('.solution-card,.solution-management,[role="dialog"],.modal,.expanded-register-overlay')&&normalize(el.textContent)===key);
  if(heading)heading.remove();
 }
-function renderActiveModule(page){document.getElementById('adminLayout').classList.toggle('operational',page!=='Área de trabalho');const target=document.getElementById('moduleView');document.getElementById('dashboardView').classList.toggle('is-hidden',page!=='Área de trabalho');target.classList.toggle('active',page!=='Área de trabalho');if(page==='Área de trabalho'){target.innerHTML='';return}let titles=moduleMeta[page];document.getElementById('pageTitle').textContent=page==='Pedidos'?'Gestão de Pedidos':page==='Produtos e SKUs'?'Gestão de Produtos':page==='Relatórios de vendas'?'Relatórios de Vendas':titles?titles[0]:page;document.getElementById('pageSub').textContent='';document.getElementById('crumb').textContent=page;const selectedModule=({'Pedidos':'Backoffice','Produtos e SKUs':'Catálogo','Relatórios de vendas':'Relatórios','Pagamentos':'Financeiro','Visão de canais':'Canais'}[page]||page);target.innerHTML=page==='Meios de pagamento'?(paymentConfigProvider?renderPaymentConfig():renderPaymentProviderList()):['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page)?renderSolutionsPage(page):page==='Manu IA'?renderManuIA():page==='Tarefas e notificações'?renderVnextTasks():page==='Saúde operacional'?renderVnextHealth():page==='Auditoria demonstrativa'?renderVnextAudit():page==='Regras B2B'||page==='Simulador B2B'?renderVnextB2B(page):page==='Simulador de frete'?renderFreightSimulator():selectedModule==='Backoffice'&&selectedOrderId?orderDetailBody(fakeOrders.find(o=>o.id===selectedOrderId)):selectedModule==='Backoffice'?renderOrders():selectedModule==='Catálogo'&&page!=='Produtos e SKUs'?renderProducts():selectedModule==='Clientes'?renderCustomers():page==='Moderação de clientes'?renderCustomerModeration():selectedModule==='Relatórios'?renderReports():selectedModule==='Financeiro'?renderFinance():selectedModule==='Canais'?renderChannelsPage():page.startsWith('Smart Finder')?renderSmartFinder(page):page==='Indexação de produtos'?renderIndexation():page==='Fluxos (workflows)'?renderWorkflows():page==='Contratos'?renderContracts():page==='Produtos e SKUs'?renderCatalogDetails():page==='Commerce Studio'?renderStudio():discoveryScreens[page]?renderDiscoveryScreen(page):['Categorias','Grupos econômicos'].includes(page)?renderRegisterList(page):page==='Promoções'||page==='Cotações e compras'?renderRegisterList(page):page==='Webhooks'?renderWebhooks():registerModels[page]?renderRegisterList(page):['Integrações','APIs e webhooks'].includes(page)?renderIntegrations(page):['Checkout','Promoções','Cotações e compras','Usuários e permissões'].includes(page)?renderExperienceModule(page):renderLanding(page);removeDuplicatePageHeading(target);target.insertAdjacentHTML('afterbegin',renderVnextHelp(page));bindVnextDomain(target,page);bindFreightSimulator(target,page);bindOrderFinancialActions(target,page);bindSolutions(target,page);bindPaymentConfig(target,page);bindLayerCatalog(target,page);vnextBindList(target,page);vnextColumnPanel(target,page);vnextLinkBind(target);vnextTasksUpdate();bindWorkflow(target);bindManuIA(target);bindStudio(target);bindModeration(target);target.querySelectorAll('[data-register-create]').forEach(b=>{if(!demoCan('write')){b.title='Ação indisponível para perfil '+vnextRole;b.setAttribute('aria-disabled','true')}b.addEventListener('click',()=>openRegister(b.dataset.registerCreate))});
+function renderActiveModule(page){document.getElementById('adminLayout').classList.toggle('operational',page!=='Área de trabalho');const target=document.getElementById('moduleView');document.getElementById('dashboardView').classList.toggle('is-hidden',page!=='Área de trabalho');target.classList.toggle('active',page!=='Área de trabalho');if(page==='Área de trabalho'){target.innerHTML='';return}let titles=moduleMeta[page];document.getElementById('pageTitle').textContent=page==='Pedidos'?'Gestão de Pedidos':page==='Produtos e SKUs'?'Gestão de Produtos':page==='Relatórios de vendas'?'Relatórios de Vendas':titles?titles[0]:page;document.getElementById('pageSub').textContent='';document.getElementById('crumb').textContent=page;const selectedModule=({'Pedidos':'Backoffice','Produtos e SKUs':'Catálogo','Relatórios de vendas':'Relatórios','Pagamentos':'Financeiro','Visão de canais':'Canais'}[page]||page);target.innerHTML=page==='Meios de pagamento'?(paymentConfigProvider?renderPaymentConfig():renderPaymentProviderList()):['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page)?renderSolutionsPage(page):page==='Manu IA'?renderManuIA():page==='Tarefas e notificações'?renderVnextTasks():page==='Saúde operacional'?renderVnextHealth():page==='Auditoria demonstrativa'?renderVnextAudit():page==='Regras B2B'||page==='Simulador B2B'?renderVnextB2B(page):page==='Simulador de frete'?renderFreightSimulator():page==='Simulador de pagamento'?renderPaymentSimulator():selectedModule==='Backoffice'&&selectedOrderId?orderDetailBody(fakeOrders.find(o=>o.id===selectedOrderId)):selectedModule==='Backoffice'?renderOrders():selectedModule==='Catálogo'&&page!=='Produtos e SKUs'?renderProducts():selectedModule==='Clientes'?renderCustomers():page==='Moderação de clientes'?renderCustomerModeration():selectedModule==='Relatórios'?renderReports():selectedModule==='Financeiro'?renderFinance():selectedModule==='Canais'?renderChannelsPage():page.startsWith('Smart Finder')?renderSmartFinder(page):page==='Indexação de produtos'?renderIndexation():page==='Fluxos (workflows)'?renderWorkflows():page==='Contratos'?renderContracts():page==='Produtos e SKUs'?renderCatalogDetails():page==='Commerce Studio'?renderStudio():discoveryScreens[page]?renderDiscoveryScreen(page):['Categorias','Grupos econômicos'].includes(page)?renderRegisterList(page):page==='Promoções'||page==='Cotações e compras'?renderRegisterList(page):page==='Webhooks'?renderWebhooks():registerModels[page]?renderRegisterList(page):['Integrações','APIs e webhooks'].includes(page)?renderIntegrations(page):['Checkout','Promoções','Cotações e compras','Usuários e permissões'].includes(page)?renderExperienceModule(page):renderLanding(page);removeDuplicatePageHeading(target);target.insertAdjacentHTML('afterbegin',renderVnextHelp(page));bindVnextDomain(target,page);bindFreightSimulator(target,page);bindPaymentSimulator(target,page);bindOrderFinancialActions(target,page);bindSolutions(target,page);bindPaymentConfig(target,page);bindLayerCatalog(target,page);vnextBindList(target,page);vnextColumnPanel(target,page);vnextLinkBind(target);vnextTasksUpdate();bindWorkflow(target);bindManuIA(target);bindStudio(target);bindModeration(target);target.querySelectorAll('[data-register-create]').forEach(b=>{if(!demoCan('write')){b.title='Ação indisponível para perfil '+vnextRole;b.setAttribute('aria-disabled','true')}b.addEventListener('click',()=>openRegister(b.dataset.registerCreate))});
 target.querySelectorAll('[data-register-edit]').forEach(b=>b.addEventListener('click',()=>openRegister(page,b.dataset.registerEdit)));
 target.querySelectorAll('[data-register-delete]').forEach(b=>b.addEventListener('click',()=>confirmRegisterDelete(page,b.dataset.registerDelete)));
 target.querySelectorAll('[data-register-reset]').forEach(b=>b.addEventListener('click',()=>resetRegister(b.dataset.registerReset)));
@@ -4330,7 +4402,7 @@ target.querySelectorAll('[data-product]').forEach(b=>b.addEventListener('click',
 function routeSlug(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 const routeAliases={'home':'Área de trabalho','dashboard':'Área de trabalho','central-de-solucoes':'Soluções Nativas'};
 function routePages(){
- const names=['Área de trabalho','Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções','Meios de pagamento','Pedidos','Regras B2B','Fluxos (workflows)','Simulador B2B','Simulador de frete'];
+ const names=['Área de trabalho','Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções','Meios de pagamento','Pedidos','Regras B2B','Fluxos (workflows)','Simulador B2B','Simulador de frete','Simulador de pagamento'];
  document.querySelectorAll('[data-page]').forEach(el=>names.push(el.dataset.page));
  Object.keys(moduleMeta).forEach(name=>names.push(name));
  Object.keys(discoveryScreens).forEach(name=>names.push(name));
