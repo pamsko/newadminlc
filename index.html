@@ -4113,60 +4113,91 @@ function simulationChannelSelect(id,current){
  const options=simulationChannels();
  return '<label class="sim-field"><span>Canal</span><select id="'+id+'" required><option value="">Selecione o canal</option>'+options.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===current?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
 }
+
+let checkoutSim={channel:'',customer:'',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};
+function checkoutProducts(){return registerRows('Produtos e SKUs').filter(p=>p.sku&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&p.status!=='Inativo')}
+function checkoutSubtotal(){return checkoutSim.items.reduce((sum,item)=>sum+Math.round(item.price*100)*item.qty,0)/100}
+function checkoutFreight(){const d=freightDeliveryOptions(checkoutSim.channel).find(x=>x.id===checkoutSim.delivery);if(!d)return null;const row=registerRows('Meios de entrega').find(x=>String(x.internalId||x.code||x.name)===d.id);const raw=row?.fixedPrice??row?.freightValue??row?.price;return raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null}
 function renderPaymentSimulator(){
+ const d=checkoutSim,products=checkoutProducts(),customers=registerRows('Clientes').filter(x=>x.status==='Ativo');
+ if(!d.channel)d.channel=simulationChannels()[0]?.name||'';
  const field=(id,label,type,value,attrs='')=>'<label class="sim-field"><span>'+label+'</span><input id="ps-'+id+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
- const select=(id,label,options)=>'<label class="sim-field"><span>'+label+'</span><select id="ps-'+id+'">'+options.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></label>';
- return '<p class="hint">Valide condições comerciais e promoções sem efetuar cobranças.</p><section class="panel simulation-card"><div class="simulation-section-heading"><h3>Contexto da compra</h3></div><div class="simulation-grid">'+
- simulationChannelSelect('ps-channel','Loja virtual')+field('subtotal','Subtotal dos produtos (R$)','number','300','min="0.01" step="0.01"')+field('freight','Frete (R$)','number','20','min="0" step="0.01"')+
- field('sku','SKU único do carrinho (opcional)','text','')+field('group','Grupo de cliente (opcional)','text','')+field('coupon','Cupom (opcional)','text','')+
- '</div><div class="simulation-section-heading"><h3>Condições de pagamento</h3></div><div class="simulation-grid">'+
- select('provider','Provedor',paymentConfigProviders.map(id=>[id,solutionCatalog.find(x=>x.id===id)?.name||id]))+
- select('method','Forma de pagamento',[['credit','Cartão de crédito'],['pix','Pix'],['boleto','Boleto'],['debit','Cartão de débito']])+
- select('brand','Bandeira',[['','Selecione'],['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['diners','Diners'],['discover','Discover'],['jcb','JCB']])+
- field('installments','Parcelas','number','1','min="1" max="99" step="1"')+
- '</div><div class="simulation-actions"><button class="primary" type="button" id="ps-run">Simular pagamento</button><button type="button" id="ps-reset">Limpar</button></div><div id="ps-result" aria-live="polite"></div></section>';
+ const select=(id,label,options,current='')=>'<label class="sim-field"><span>'+label+'</span><select id="ps-'+id+'">'+options.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
+ const delivery=freightDeliveryOptions(d.channel);
+ if(!delivery.some(x=>x.id===d.delivery))d.delivery='';
+ const cart='<div class="domain-table"><table><thead><tr><th>Produto</th><th>SKU</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th><th></th></tr></thead><tbody>'+d.items.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.sku)+'</td><td><input aria-label="Quantidade de '+esc(x.name)+'" data-ps-qty="'+i+'" type="number" min="1" max="9999" step="1" value="'+x.qty+'" style="width:80px"></td><td>'+fmtMoney(x.price)+'</td><td>'+fmtMoney(x.qty*x.price)+'</td><td><button type="button" class="icon-button" data-ps-remove="'+i+'">Remover</button></td></tr>').join('')+'</tbody></table></div>';
+ return '<p class="hint">Reproduza o cenário de checkout sem criar pedidos ou efetuar cobranças.</p><section class="panel simulation-card"><div class="simulation-section-heading"><h3>1. Canal e cliente</h3></div><div class="simulation-grid">'+
+ simulationChannelSelect('ps-channel',d.channel)+select('customer','Cliente',[['','Selecione um cliente'],['guest','Visitante / compra sem cadastro'],...customers.map(x=>[x.id,x.name+' · '+x.id])],d.customer)+
+ '</div><div class="simulation-section-heading"><h3>2. Carrinho</h3></div><div class="simulation-grid">'+select('product','Produto / SKU',[['','Selecione um produto'],...products.map(x=>[x.sku,x.sku+' · '+x.name+' · '+fmtMoney(Number(x.price))])])+field('addqty','Quantidade','number','1','min="1" max="9999" step="1"')+'</div><div class="simulation-actions"><button type="button" class="primary" id="ps-add">Adicionar produto</button></div>'+
+ (d.items.length?cart:'<p class="hint">Nenhum produto adicionado.</p>')+'<p>Subtotal dos produtos: <strong>'+fmtMoney(checkoutSubtotal())+'</strong></p>'+
+ '<div class="simulation-section-heading"><h3>3. Entrega</h3></div><div class="simulation-grid">'+field('cep','CEP de destino','text',d.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000"')+select('delivery','Transportadora / meio de entrega',[['','Selecione o meio de entrega'],...delivery.map(x=>[x.id,x.name+' · '+x.type])],d.delivery)+'</div><p class="hint">'+(checkoutFreight()===null?'Valor de frete não cotado. Depende da tabela ou API do meio selecionado.':'Frete cadastrado: '+fmtMoney(checkoutFreight()))+'</p>'+
+ '<div class="simulation-section-heading"><h3>4. Promoções e cupom</h3></div><div class="simulation-grid">'+field('coupon','Código do cupom (opcional)','text',d.coupon)+'</div><div id="ps-promotions" aria-live="polite"></div>'+
+ '<div class="simulation-section-heading"><h3>5. Pagamento</h3></div><div class="simulation-grid">'+
+ select('provider','Provedor',paymentConfigProviders.map(id=>[id,solutionCatalog.find(x=>x.id===id)?.name||id]),d.provider)+
+ select('method','Forma de pagamento',[['credit','Cartão de crédito'],['pix','Pix'],['boleto','Boleto'],['debit','Cartão de débito']],d.method)+
+ select('brand','Bandeira',[['','Selecione'],['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['diners','Diners'],['discover','Discover'],['jcb','JCB']],d.brand)+
+ field('installments','Parcelas','number',d.installments,'min="1" max="99" step="1"')+
+ '</div><div class="simulation-actions"><button class="primary" type="button" id="ps-run">Simular checkout</button><button type="button" id="ps-reset">Limpar</button></div><div id="ps-result" aria-live="polite"></div></section>';
+}
+function checkoutPromotionPreview(){
+ const d=checkoutSim,subtotal=checkoutSubtotal(),freight=checkoutFreight(),customer=registerRows('Clientes').find(x=>x.id===d.customer);
+ const norm=x=>String(x??'').trim().toLocaleLowerCase('pt-BR'),tokens=x=>String(x??'').split(/[,;\n]+/).map(norm).filter(Boolean);
+ const groups=tokens([customer?.group,customer?.groups,customer?.customerGroup].filter(Boolean).join(','));
+ const rows=[...registerRows('Promoções'),...registerRows('Cupons').map(p=>({...p,kind:'Cupom'}))],checks=[],eligible=[];
+ for(const p of rows){
+  const name=p.name||p.code,fail=[],pending=[];
+  let today;try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const date=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=date.year+'-'+date.month+'-'+date.day}catch(e){}
+  if(!['ativo','ativa'].includes(norm(p.status))||!p.start||!p.end||!today||today<p.start||today>p.end)continue;
+  if(!simulationChannelMatches(p.channel,d.channel))fail.push('Canal diferente');
+  if(!d.items.length)pending.push('Adicione produtos');
+  else if(subtotal<Number(p.minSubtotal||0))fail.push('Subtotal abaixo do mínimo');
+  if(p.kind==='Vale')pending.push('Validação de saldo necessária');
+  if((p.kind==='Cupom'||p.couponCode)&&norm(d.coupon)!==norm(p.couponCode||p.code))pending.push('Informe o cupom '+(p.couponCode||p.code));
+  const skus=tokens(p.eligibleSkus);
+  if(skus.length&&d.items.length&&!d.items.some(x=>skus.includes(norm(x.sku))))fail.push('Nenhum SKU participante');
+  const requiredGroups=tokens(p.eligibleGroups);
+  if(requiredGroups.length&&!d.customer)pending.push('Selecione o cliente');
+  else if(requiredGroups.length&&!groups.some(g=>requiredGroups.includes(g)))fail.push('Grupo do cliente não elegível');
+  if(Number(p.usageLimit)>0)pending.push('Histórico de uso indisponível');
+  const type=p.discountType,amount=Number(p.discount);
+  if(!['Percentual','Valor fixo','Frete grátis'].includes(type)||(type!=='Frete grátis'&&(!Number.isFinite(amount)||amount<=0||(type==='Percentual'&&amount>100))))pending.push('Benefício não configurado');
+  if(type==='Frete grátis'&&freight===null)pending.push('Frete ainda não cotado');
+  if(fail.length||pending.length)checks.push([name,fail.length?'Não elegível':'Validação pendente',[...fail,...pending].join('; ')]);else eligible.push({p,name,skus});
+ }
+ const evaluate=list=>{const balances=d.items.map(x=>({sku:norm(x.sku),value:Math.round(x.price*100)*x.qty}));let ship=Math.round((freight||0)*100);
+ for(const x of list){if(x.p.discountType==='Frete grátis'){ship=0;continue}const matching=balances.filter(b=>!x.skus.length||x.skus.includes(b.sku));const sum=matching.reduce((n,b)=>n+b.value,0);let reduction=Math.min(sum,Math.round(x.p.discountType==='Percentual'?sum*Number(x.p.discount)/100:Number(x.p.discount)*100));for(const line of matching){const take=Math.min(line.value,reduction);line.value-=take;reduction-=take}}
+ return (Math.round((subtotal+(freight||0))*100)-balances.reduce((n,b)=>n+b.value,0)-ship)/100};
+ const choices=[[],...eligible.map(x=>[x]),eligible.filter(x=>x.p.stacking==='Sim')];choices.sort((a,b)=>evaluate(b)-evaluate(a));const applied=choices[0],discount=evaluate(applied);
+ for(const x of eligible)checks.push([x.name,applied.includes(x)?'Aplicada':'Elegível',applied.includes(x)?'Benefício considerado no cenário':'Não acumulada no cenário escolhido']);
+ return {checks,discount,subtotal,freight,total:Math.max(0,Math.round((subtotal+(freight||0)-discount)*100)/100)};
 }
 function bindPaymentSimulator(target,page){
  if(page!=='Simulador de pagamento')return;
- const get=k=>target.querySelector('#ps-'+k),val=k=>get(k).value.trim(),result=get('result');
- const sync=()=>{const credit=val('method')==='credit',card=credit||val('method')==='debit';get('installments').disabled=!credit;get('brand').disabled=!card;if(!credit)get('installments').value='1';result.innerHTML='';};
- get('method').addEventListener('change',sync);sync();
- target.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{result.innerHTML=''}));
- get('reset').addEventListener('click',()=>renderActiveModule(page));
+ const get=k=>target.querySelector('#ps-'+k),val=k=>get(k).value.trim(),result=get('result'),d=checkoutSim;
+ const read=()=>{for(const k of ['channel','customer','delivery','cep','coupon','provider','method','brand','installments'])d[k]=val(k)};
+ const refresh=()=>{const p=checkoutPromotionPreview();get('promotions').innerHTML=(p.checks.length?demoTable(['Promoção vigente','Resultado','Motivo'],p.checks):'<p class="hint">Nenhuma promoção ou cupom ativo dentro da vigência no cadastro local.</p>')+'<p>Descontos estimados: '+fmtMoney(p.discount)+'</p>';result.innerHTML=''};
+ const sync=()=>{const credit=val('method')==='credit',card=credit||val('method')==='debit';get('installments').disabled=!credit;get('brand').disabled=!card;if(!credit)get('installments').value='1';read();refresh()};
+ get('channel').addEventListener('change',()=>{read();d.delivery='';renderActiveModule(page)});
+ for(const k of ['customer','delivery','cep','coupon','provider','method','brand','installments'])get(k).addEventListener('change',sync);
+ get('coupon').addEventListener('input',()=>{read();refresh()});
+ get('add').addEventListener('click',()=>{read();const p=checkoutProducts().find(x=>x.sku===val('product')),qty=Number(val('addqty'));if(!p||!Number.isInteger(qty)||qty<1||qty>9999){toast('Selecione um produto e uma quantidade válida.');return}const existing=d.items.find(x=>x.sku===p.sku);if(existing){if(existing.qty+qty>9999){toast('Quantidade acima do limite.');return}existing.qty+=qty}else d.items.push({sku:p.sku,name:p.name,price:Number(p.price),qty});renderActiveModule(page)});
+ target.querySelectorAll('[data-ps-qty]').forEach(el=>el.addEventListener('change',()=>{read();const qty=Number(el.value);if(Number.isInteger(qty)&&qty>=1&&qty<=9999)d.items[Number(el.dataset.psQty)].qty=qty;renderActiveModule(page)}));
+ target.querySelectorAll('[data-ps-remove]').forEach(el=>el.addEventListener('click',()=>{read();d.items.splice(Number(el.dataset.psRemove),1);renderActiveModule(page)}));
+ get('reset').addEventListener('click',()=>{checkoutSim={channel:'',customer:'',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};renderActiveModule(page)});
  get('run').addEventListener('click',()=>{
-  const subtotal=Number(val('subtotal')),freight=Number(val('freight')),n=Number(val('installments')),method=val('method'),c=paymentConfigData(val('provider')),channel=val('channel');
-  if(!simulationChannels().some(x=>x.name===channel)||!val('subtotal')||!val('freight')||!Number.isFinite(subtotal)||subtotal<=0||!Number.isFinite(freight)||freight<0||!Number.isInteger(n)||n<1){result.innerHTML='<p class="sim-error" role="alert">Selecione um canal e informe valores e parcelas válidos.</p>';return}
-  const reasons=[],checks=[],eligible=[],norm=x=>String(x??'').trim().toLocaleLowerCase('pt-BR'),tokens=x=>String(x??'').split(/[,;\n]+/).map(norm).filter(Boolean);
+  read();const p=checkoutPromotionPreview(),n=Number(d.installments),c=paymentConfigData(d.provider),reasons=[];
+  if(!simulationChannels().some(x=>x.name===d.channel)||!d.customer||!d.items.length||!d.delivery||!/^\d{5}-?\d{3}$/.test(d.cep)||!Number.isInteger(n)||n<1){result.innerHTML='<p class="sim-error" role="alert">Selecione canal, cliente, produtos, meio de entrega, CEP válido e condições de pagamento.</p>';return}
+  if(p.freight===null)reasons.push('Frete não cotado: total e parcelas são parciais.');
   if(c.providerStatus!=='active')reasons.push('Provedor inativo.');
-  if(!c.methods[method])reasons.push('Forma de pagamento não habilitada.');
-  if(!simulationChannelMatches(({store:'Loja virtual',b2b:'B2B',all:'all'})[c.allowedChannels]||c.allowedChannels,channel))reasons.push('Canal não permitido para o provedor.');
-  if(['credit','debit'].includes(method)&&(!val('brand')||!c.cardBrands[val('brand')]))reasons.push('Informe uma bandeira habilitada.');
-  if(method==='credit'&&n>Number(c.installments))reasons.push('Quantidade de parcelas superior ao limite configurado.');
-  const rows=[...registerRows('Promoções'),...registerRows('Cupons').map(p=>({...p,kind:'Cupom'}))];
-  for(const p of rows){
-   const name=p.name||p.code,fail=[];
-   if(!['ativo','ativa'].includes(norm(p.status)))fail.push('Inativa');
-   let today;try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const d=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=d.year+'-'+d.month+'-'+d.day}catch(e){}
-   if(!p.start||!p.end||!today||today<p.start||today>p.end)fail.push('Fora da vigência ou vigência indefinida');
-   if(!simulationChannelMatches(p.channel,channel))fail.push('Canal diferente');
-   if(subtotal<Number(p.minSubtotal||0))fail.push('Subtotal abaixo do mínimo');
-   if(p.kind==='Vale')fail.push('Vale exige validação de saldo');
-   if((p.kind==='Cupom'||p.couponCode)&&(!val('coupon')||norm(val('coupon'))!==norm(p.couponCode||p.code)))fail.push('Cupom ausente ou divergente');
-   if(tokens(p.eligibleSkus).length&&!tokens(p.eligibleSkus).includes(norm(val('sku'))))fail.push('SKU não elegível ou não informado');
-   if(tokens(p.eligibleGroups).length&&!tokens(p.eligibleGroups).includes(norm(val('group'))))fail.push('Grupo não elegível ou não informado');
-   if(Number(p.usageLimit)>0)fail.push('Limite de uso exige histórico real');
-   if(!c.promotionsEnabled)fail.push('Promoções desabilitadas no provedor');
-   const type=p.discountType,amount=Number(p.discount);
-   if(!['Percentual','Valor fixo','Frete grátis'].includes(type)||(type!=='Frete grátis'&&(!Number.isFinite(amount)||amount<=0||(type==='Percentual'&&amount>100))))fail.push('Benefício não configurado ou inválido');
-   if(fail.length)checks.push([name,'Não aplicada',fail.join('; ')]);else eligible.push({p,name});
-  }
-  const evaluate=list=>{let items=subtotal,ship=freight;for(const x of list){if(x.p.discountType==='Frete grátis')ship=0;else items=Math.max(0,items-(x.p.discountType==='Percentual'?items*Number(x.p.discount)/100:Number(x.p.discount)))}return Math.round((subtotal+freight-items-ship)*100)/100};
-  const choices=[[],...eligible.map(x=>[x]),eligible.filter(x=>x.p.stacking==='Sim')];choices.sort((a,b)=>evaluate(b)-evaluate(a));const applied=choices[0],discount=evaluate(applied),total=Math.max(0,Math.round((subtotal+freight-discount)*100)/100);
-  for(const x of eligible)checks.push([x.name,applied.includes(x)?'Aplicada':'Não acumulada',applied.includes(x)?'Elegível no cenário':'Outro benefício mais vantajoso']);
-  const cents=Math.round(total*100),base=Math.floor(cents/n),last=cents-base*(n-1);
-  if(method==='credit'&&n>1&&base/100<Number(c.minInstallment||0))reasons.push('Valor da parcela abaixo do mínimo configurado.');
-  result.innerHTML='<div class="simulation-section-heading"><h3>Resultado da validação</h3></div><p class="'+(reasons.length?'sim-error':'hint')+'">'+esc(reasons.length?reasons.join(' '):'Condições compatíveis com o cadastro local.')+'</p><div class="simulation-result">'+[['Canal',channel],['Valor original',fmtMoney(subtotal+freight)],['Descontos',fmtMoney(discount)],['Total estimado',fmtMoney(total)],['Parcelamento sem juros',n>1?(n-1)+' × '+fmtMoney(base/100)+' + '+fmtMoney(last/100):fmtMoney(total)]].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div><div class="simulation-section-heading"><h3>Validação de promoções e cupons</h3></div>'+(checks.length?demoTable(['Promoção','Resultado','Motivo'],checks):'<p class="hint">Nenhuma promoção ou cupom cadastrado.</p>')+'<p class="hint">Estimativa local, sem consulta ao gateway ou motor real de promoções. Sem juros. Acumulação demonstrativa pelo maior desconto isolado ou conjunto acumulável; não valida histórico de uso.</p>';
+  if(!c.methods[d.method])reasons.push('Forma de pagamento não habilitada.');
+  if(!simulationChannelMatches(({store:'Loja virtual',b2b:'B2B',all:'all'})[c.allowedChannels]||c.allowedChannels,d.channel))reasons.push('Canal não permitido pelo provedor.');
+  if(['credit','debit'].includes(d.method)&&(!d.brand||!c.cardBrands[d.brand]))reasons.push('Bandeira não habilitada.');
+  if(d.method==='credit'&&n>Number(c.installments))reasons.push('Quantidade de parcelas superior ao limite.');
+  const cents=Math.round(p.total*100),base=Math.floor(cents/n),last=cents-base*(n-1);
+  if(p.freight!==null&&n>1&&base/100<Number(c.minInstallment||0))reasons.push('Parcela abaixo do valor mínimo.');
+  result.innerHTML='<div class="simulation-section-heading"><h3>Resumo do checkout</h3></div><p class="'+(reasons.length?'sim-error':'hint')+'">'+esc(reasons.join(' ')||'Condições compatíveis com os cadastros locais.')+'</p><div class="simulation-result">'+[['Produtos',fmtMoney(p.subtotal)],['Frete',p.freight===null?'A cotar':fmtMoney(p.freight)],['Descontos',fmtMoney(p.discount)],['Total'+(p.freight===null?' parcial':''),fmtMoney(p.total)],['Parcelamento sem juros',n>1?(n-1)+' × '+fmtMoney(base/100)+' + '+fmtMoney(last/100):fmtMoney(p.total)]].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div><p class="hint">Simulação local, sem pedido, cobrança, cotação real ou reserva de estoque. Regras de promoção e acumulação são demonstrativas.</p>';
  });
+ sync();
 }
 
 function renderVnextHelp(page){return '';}
