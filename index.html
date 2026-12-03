@@ -1244,6 +1244,7 @@ body.dark-mode #appShell .workspace {--line:#304756}
 .solution-confirm-dialog .solution-detail-actions{justify-content:flex-end;margin-top:18px}
 .solution-doc-link{color:#08788e;font-size:13px;text-decoration:none}
 .dark-mode .solution-doc-link{color:#75c9dc}
+.solution-active-indicator{display:inline-flex;align-items:center;gap:6px;color:#167348;background:#e7f5ed;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:400}.solution-active-indicator>span{width:6px;height:6px;border-radius:50%;background:currentColor}.dark-mode .solution-active-indicator{background:#183e32;color:#8fddb5}.solution-toolbar{display:flex;gap:12px;flex-wrap:wrap}.solution-toolbar input{flex:1 1 250px}.solution-toolbar select{min-width:145px}.solution-card .solution-badges{align-items:center;justify-content:space-between}.solution-card .solution-badges small{color:var(--muted);font-weight:400}.solution-card .solution-action{font-weight:500}.solution-card .solution-icon{border-radius:8px;background:var(--bg);color:var(--text)}
 </style>
 <!-- Estilos independentes da tela de login: evita regressões dos módulos. -->
 <style id="login-isolated-styles">
@@ -3534,7 +3535,7 @@ function renderIntegrations(page){
  (isApi?demoTable(['Evento','Tipo','Referência','Situação','Data'],mockEvents):demoTable(['Integração','Categoria','Status','Última atividade','Ocorrências'],mockIntegrations.map(x=>[x.name,x.type,x.state,x.last,x.errors])))+
  '<div class="domain-info"><b>Boas práticas:</b> correlacionar pedido, evento, tentativas, erro e identificador de rastreamento. Retentativas e reprocessamentos devem exigir permissão e respeitar idempotência, limites e contratos documentados.</div>'+
  '<div class="detail-actions"><button data-domain-action="Consultar evento">Consultar evento</button><button data-domain-action="Ver tentativas">Ver tentativas</button></div></section>'+
- (isApi?'':renderRegisterList('Integrações'))+'<section class="panel module-panel"><h2>Referências técnicas</h2><p class="hint">Fontes indicadas para a evolução do frontend; contratos e credenciais ainda não validados neste ambiente.</p><div class="domain-list"><article><b>Portal de APIs do Commerce</b><p>Consulte os contratos e recursos disponíveis no portal interno.</p><a href="https://projetos.layer.core.dcg.com.br/portal/" target="_blank" rel="noopener noreferrer">Consultar portal ↗</a></article><article><b>Documentação de webhooks</b><p>Consulte eventos, segurança e comportamentos de entrega.</p><a href="https://projetos.layer.core.dcg.com.br/api/v3/webhooks/docs" target="_blank" rel="noopener noreferrer">Consultar documentação ↗</a></article></div></section>';
+ (isApi?'':renderRegisterList('Integrações'))+'<section class="panel module-panel"><h2>Referências técnicas</h2><p class="hint">Fontes indicadas para a evolução do frontend; contratos e credenciais ainda não validados neste ambiente.</p><div class="domain-list"><article><b>Portal de APIs do Commerce</b><p>Consulte os contratos e recursos disponíveis no portal interno.</p><a href="https://projetos.layer.core.dcg.com.br/portal/" target="_blank" rel="noopener noreferrer">Consultar portal ↗</a></article><article><b>Documentação de webhooks</b><p>Consulte eventos, segurança e comportamentos de entrega.</p><a href="https://projetos.layer.core.dcg.com.br/api/v3/webhooks/docs" target="_blank" rel="noopener noreferrer">Saiba mais ↗</a></article></div></section>';
 }
 function renderExperienceModule(page){
 const configs={
@@ -3634,7 +3635,7 @@ const SOLUTIONS_DEMO_KEY='newadminlc-solutions-demo-v1';
 const PAYMENT_CONFIG_KEY='newadminlc-payment-config-demo-v1';
 const solutionInitial={'smartfinder':{status:'active',configured:true},'commerce-studio':{status:'active',configured:true},'clearsale':{status:'active',configured:false},'gestao-compras':{status:'inactive',configured:false},'totvs-pay':{status:'requested',configured:false}};
 let solutionState=(()=>{try{const stored=JSON.parse(localStorage.getItem(SOLUTIONS_DEMO_KEY));return stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:JSON.parse(JSON.stringify(solutionInitial))}catch(e){return JSON.parse(JSON.stringify(solutionInitial))}})();
-let solutionFilter='Todas',solutionQuery='',solutionSelected=null,solutionMyFilter='Ativas',paymentConfigTab='overview',paymentConfigProvider=null;
+let solutionStatusFilter='Todas',solutionFilter='Todas',solutionQuery='',solutionSelected=null,solutionMyFilter='Ativas',paymentConfigTab='overview',paymentConfigProvider=null;
 function solutionSave(){try{localStorage.setItem(SOLUTIONS_DEMO_KEY,JSON.stringify(solutionState))}catch(e){}}
 function solutionStatus(id){return solutionState[id]?.status||'available'}
 function solutionStatusLabel(status){return ({active:'Ativa',inactive:'Inativa',requested:'Solicitação',available:'Disponível'})[status]||'Disponível'}
@@ -3642,18 +3643,20 @@ function solutionCategoryOptions(list=solutionCatalog){return ['Todas',...new Se
 function solutionIsNative(x){return x.provider==='Linx Commerce'||x.id==='omniplace'}
 function solutionCatalogFor(page){return solutionCatalog.filter(x=>page==='Soluções Nativas'||page==='Central de Soluções'?solutionIsNative(x):page==='Soluções Externas'?!solutionIsNative(x):true)}
 function solutionNeedsContract(x){return x.kind==='contract'&&x.category!=='Pagamentos'}
+function solutionHasConfig(x){return paymentConfigProviders.includes(x.id)||(['smartfinder','commerce-studio','recaptcha','gestao-compras'].includes(x.id)&&!!x.route&&routePages().includes(x.route))}
+function solutionActiveBadge(id){return solutionStatus(id)==='active'?'<span class="solution-active-indicator"><span></span>Ativa</span>':''}
 function solutionCard(x){
- const state=solutionStatus(x.id),managed=state!=='available',label='Conhecer solução';
+ const state=solutionStatus(x.id),managed=state==='active',label=managed?(solutionHasConfig(x)?'Configurar':'Gerenciar'):'Conhecer solução';
  return '<article class="solution-card"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h3>'+esc(x.name)+'</h3><small>'+esc(x.provider)+'</small></div></div>'+
- '<div class="solution-badges"><span class="solution-tag">'+esc(x.category)+'</span><span class="solution-tag">'+(solutionNeedsContract(x)?'Contratação':'Ativação')+'</span>'+(managed?'<span class="solution-tag">'+esc(solutionStatusLabel(state))+'</span>':'')+'</div>'+
- '<p>'+esc(x.summary)+'</p><div class="solution-card-foot"><small>'+esc(managed?'Disponível em Minhas Soluções':'Conheça os requisitos e próximos passos')+'</small><button class="solution-action" data-solution-open="'+esc(x.id)+'">'+label+'</button></div></article>';
+ '<div class="solution-badges"><small>'+esc(x.category)+'</small>'+solutionActiveBadge(x.id)+'</div>'+
+ '<p>'+esc(x.summary)+'</p><div class="solution-card-foot"><small>'+esc(managed?'Disponível em Minhas Soluções':'Conheça os requisitos e próximos passos')+'</small><button class="solution-action" '+(managed?'data-solution-manage':'data-solution-open')+'="'+esc(x.id)+'">'+label+'</button></div></article>';
 }
 function solutionHero(my,page=vnextPage){
  return '<div class="solution-hero"><div><div class="solution-hero-tag">Ecossistema Linx Commerce</div><h2>'+(my?'Minhas Soluções':page==='Soluções Externas'?'Soluções Externas':'Soluções Nativas')+'</h2><p>'+(my?'Gerencie as soluções ativas da sua operação e acompanhe suas configurações.':(page==='Soluções Externas'?'Conheça integrações e serviços de parceiros disponíveis para sua operação.':'Conheça os módulos e recursos desenvolvidos pela Linx Commerce.'))+'</p></div><button data-solution-nav="'+(my?'Soluções Nativas':'Minhas Soluções')+'">'+(my?'Explorar catálogo':'Ver Minhas Soluções')+'</button></div>';
 }
 function renderSolutionCenter(page=vnextPage){
- const catalog=solutionCatalogFor(page),categories=solutionCategoryOptions(catalog),list=catalog.filter(x=>(solutionFilter==='Todas'||x.category===solutionFilter)&&(!solutionQuery||[x.name,x.provider,x.category,x.summary].join(' ').toLocaleLowerCase('pt-BR').includes(solutionQuery.toLocaleLowerCase('pt-BR'))));
- return solutionHero(false,page)+'<div class="solution-toolbar"><input id="solutionSearch" type="search" aria-label="Buscar soluções" placeholder="Buscar solução, parceiro ou categoria..." value="'+esc(solutionQuery)+'"><select id="solutionCategory" aria-label="Categoria de soluções">'+categories.map(c=>'<option value="'+esc(c)+'"'+(solutionFilter===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+ const catalog=solutionCatalogFor(page),categories=solutionCategoryOptions(catalog),list=catalog.filter(x=>(solutionStatusFilter==='Todas'||(solutionStatusFilter==='Ativas'?solutionStatus(x.id)==='active':solutionStatus(x.id)!=='active'))&&(solutionFilter==='Todas'||x.category===solutionFilter)&&(!solutionQuery||[x.name,x.provider,x.category,x.summary].join(' ').toLocaleLowerCase('pt-BR').includes(solutionQuery.toLocaleLowerCase('pt-BR'))));
+ return solutionHero(false,page)+'<div class="solution-toolbar"><input id="solutionSearch" type="search" aria-label="Buscar soluções" placeholder="Buscar solução, parceiro ou categoria..." value="'+esc(solutionQuery)+'"><select id="solutionCategory" aria-label="Categoria de soluções">'+categories.map(c=>'<option value="'+esc(c)+'"'+(solutionFilter===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select><select id="solutionStatusFilter" aria-label="Situação da solução">'+['Todas','Ativas','Inativas'].map(v=>'<option '+(solutionStatusFilter===v?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
  '<div class="solution-tabs">'+categories.map(c=>'<button data-solution-category="'+esc(c)+'" class="'+(solutionFilter===c?'active':'')+'">'+esc(c)+'</button>').join('')+'</div>'+
  '<div class="hint" style="margin-bottom:12px">'+list.length+' soluções · Disponibilidade, preço e condições dependem da oferta comercial e da operação.</div>'+
  (list.length?'<div class="solution-grid">'+list.map(solutionCard).join('')+'</div>':'<div class="solution-empty">Nenhuma solução encontrada. Ajuste a busca ou a categoria.</div>')+
@@ -3662,9 +3665,9 @@ function renderSolutionCenter(page=vnextPage){
 function renderMySolutions(){
  const entries=solutionCatalog.filter(x=>solutionStatus(x.id)!=='available');
  const shown=entries.filter(x=>solutionMyFilter==='Todas'||(solutionMyFilter==='Ativas'&&solutionStatus(x.id)==='active')||(solutionMyFilter==='Inativas'&&solutionStatus(x.id)==='inactive')||(solutionMyFilter==='Solicitações'&&solutionStatus(x.id)==='requested'));
- return solutionHero(true)+cards([['Soluções registradas',String(entries.length),'Amostra local'],['Ativas',String(entries.filter(x=>solutionStatus(x.id)==='active').length),'Estado ilustrativo'],['Pendentes de configuração',String(entries.filter(x=>solutionStatus(x.id)==='active'&&!solutionState[x.id]?.configured).length),'Estado ilustrativo']])+
+ return solutionHero(true)+cards([['Soluções registradas',String(entries.length),'Amostra local'],['Ativas',String(entries.filter(x=>solutionStatus(x.id)==='active').length),'Estado ilustrativo'],['Pendentes de configuração',String(entries.filter(x=>solutionStatus(x.id)==='active'&&solutionHasConfig(x)&&!solutionState[x.id]?.configured).length),'Estado ilustrativo']])+
  '<div class="solution-tabs">'+['Todas','Ativas','Inativas','Solicitações'].map(x=>'<button data-solution-myfilter="'+x+'" class="'+(solutionMyFilter===x?'active':'')+'">'+x+'</button>').join('')+'</div>'+
- (shown.length?shown.map(x=>{const state=solutionState[x.id],status=solutionStatus(x.id);return '<article class="solution-management"><div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><b>'+esc(x.name)+'</b><small style="display:block;color:var(--muted)">'+esc(x.category)+' · '+esc(x.provider)+'</small></div><span class="solution-status '+(status==='requested'?'pending':status==='inactive'?'off':'')+'">'+esc(solutionStatusLabel(status))+'</span></div><p>'+(status==='requested'?'Solicitação local de exemplo. Solicitação pendente de encaminhamento.':state.configured?'Configuração concluída.':'Configuração pendente nesta visualização.')+'</p></div><div class="solution-management-actions"><button class="solution-action secondary" data-solution-open="'+esc(x.id)+'">Detalhes e gestão</button></div></article>'}).join(''):'<div class="solution-empty">Nenhuma solução nessa situação. Explore a Central de Soluções.</div>')+
+ (shown.length?shown.map(x=>{const state=solutionState[x.id],status=solutionStatus(x.id);return '<article class="solution-management"><div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><b>'+esc(x.name)+'</b><small style="display:block;color:var(--muted)">'+esc(x.category)+' · '+esc(x.provider)+'</small></div><span class="solution-status '+(status==='requested'?'pending':status==='inactive'?'off':'')+'">'+esc(solutionStatusLabel(status))+'</span></div><p>'+(status==='requested'?'Solicitação de contratação registrada.':status==='inactive'?'Solução desativada.':!solutionHasConfig(x)?'Solução habilitada.':state.configured?'Configuração concluída.':'Configuração pendente.')+'</p></div><div class="solution-management-actions"><button class="solution-action secondary" data-solution-open="'+esc(x.id)+'">'+(status==='active'&&solutionHasConfig(x)?'Revisar configuração':'Gerenciar')+'</button></div></article>'}).join(''):'<div class="solution-empty">Nenhuma solução nessa situação. Explore a Central de Soluções.</div>')+
  '<p class="solution-demo-warning">Estados salvos somente neste navegador. Não refletem contratos, provisionamento ou configurações reais da sua loja.</p>';
 }
 /* Experiência de configuração de pagamentos, exclusivamente visual. Nenhuma chave é persistida. */
@@ -3861,16 +3864,16 @@ function solutionConfigure(id){
  const x=solutionCatalog.find(v=>v.id===id);if(!x||solutionStatus(id)!=='active')return;
  solutionConfirmation=null;
  if(paymentConfigProviders.includes(id)){navigate('Meios de pagamento');payConfigureStart(id);return}
- if(x.route&&routePages().includes(x.route)){navigate(x.route);return}
+ if(solutionHasConfig(x)&&x.route&&routePages().includes(x.route)){navigate(x.route);return}
  toast('Consulte os requisitos de configuração desta solução.');
 }
 function renderSolutionDetail(){
  const x=solutionCatalog.find(x=>x.id===solutionSelected);if(!x)return renderSolutionCenter();
- const st=solutionStatus(x.id),active=st==='active',contract=solutionNeedsContract(x),payment=paymentConfigProviders.includes(x.id),configurable=payment||!!x.route;
+ const st=solutionStatus(x.id),active=st==='active',contract=solutionNeedsContract(x),payment=paymentConfigProviders.includes(x.id),configurable=solutionHasConfig(x);
  const action=(name,label,cls='primary')=>'<button type="button" class="solution-action '+cls+'" data-solution-action="'+name+'" data-solution-id="'+esc(x.id)+'">'+label+'</button>';
- const docs={pagarme:'https://share.linx.com.br/display/commerce/Configurando+Pagar.me+Hub',appmax:'https://share.linx.com.br/display/commerce/Configurando+-+Appmax',pagbank:'https://share.linx.com.br/display/commerce/Como+ativar+o+PagSeguro+v2'};
+ const docs={pagarme:'https://share.linx.com.br/display/commerce/Configurando+Pagar.me+Hub',appmax:'https://share.linx.com.br/display/commerce/Configurando+-+Appmax',pagbank:'https://share.linx.com.br/display/commerce/Como+ativar+o+PagSeguro+v2','edicao-pedidos':'https://share.linx.com.br/display/commerce/Ativacao+e+Configuracao+-+Edicao+de+Pedido'};
  return '<button class="detail-back" data-solution-back>← Voltar ao catálogo</button>'+
- '<section class="solution-detail solution-overview"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h2 style="margin:0">'+esc(x.name)+'</h2><small>'+esc(x.provider)+' · '+esc(x.category)+'</small></div></div><p>'+esc(x.summary)+'</p><p class="hint">'+esc(solutionStatusLabel(st))+(active&&payment&&!solutionState[x.id]?.configured?' · Parametrização pendente':'')+'</p>'+
+ '<section class="solution-detail solution-overview"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h2 style="margin:0">'+esc(x.name)+'</h2><small>'+esc(x.provider)+' · '+esc(x.category)+'</small></div></div><p>'+esc(x.summary)+'</p><p class="hint">'+solutionActiveBadge(x.id)+(st==='requested'?'Solicitação registrada':'')+(active&&payment&&!solutionState[x.id]?.configured?' · Parametrização pendente':'')+'</p>'+
  '<div class="solution-detail-actions">'+(active?(configurable?action('configure','Configurar'):'')+action('disable','Desativar','secondary'):st==='requested'&&contract?action('cancel-request','Cancelar solicitação','secondary'):action(contract?'request':'activate',contract?'Solicitar contratação':'Ativar'))+'</div></section>'+
  '<section class="solution-detail"><h3>Sobre a solução</h3><ul>'+x.features.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul><h3>Como começar</h3><p>'+(payment?'Ative a solução para liberar o cadastro do meio de pagamento. Configure a integração e as modalidades, confira os vínculos com os canais e só então habilite a operação.':contract?'Solicite a contratação. A disponibilidade depende das condições comerciais e da liberação da solução.':'Ative a solução e configure os recursos disponíveis conforme a operação da sua loja.')+'</p>'+(docs[x.id]?'<a class="solution-doc-link" href="'+docs[x.id]+'" target="_blank" rel="noopener noreferrer">Consultar documentação ↗</a>':'')+'</section>'+
  (solutionConfirmation?.id===x.id?'<div class="solution-confirm-overlay" role="presentation"><section class="solution-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-confirm-title"><div class="solution-confirm-check">'+lcIcon('shield')+'</div><h2 id="solution-confirm-title">'+(solutionConfirmation.type==='request'?'Solicitação registrada':'Solução ativada')+'</h2><p>'+(solutionConfirmation.type==='request'?'Acompanhe a solicitação em Minhas Soluções. A contratação depende de aprovação comercial.':payment?'As parametrizações do meio de pagamento estão liberadas. Conclua o cadastro antes de disponibilizá-lo no checkout.':'Você já pode acessar a solução em Minhas Soluções.')+'</p><button class="detail-back" data-solution-confirm-my>Confira em Minhas Soluções →</button><div class="solution-detail-actions"><button class="solution-action secondary" data-solution-confirm-close>Fechar</button>'+(solutionConfirmation.type==='activate'&&configurable?action('configure','Configurar'):'')+'</div></section></div>':'');
@@ -3884,6 +3887,8 @@ function bindSolutions(target,page){
  target.querySelector('[data-solution-confirm-close]')?.addEventListener('click',()=>{solutionConfirmation=null;renderActiveModule(page)});
  target.querySelector('[data-solution-confirm-my]')?.addEventListener('click',()=>{solutionConfirmation=null;navigate('Minhas Soluções');solutionMyFilter='Todas';renderActiveModule('Minhas Soluções')});
  target.querySelector('#solutionSearch')?.addEventListener('input',e=>{solutionQuery=e.target.value;const pos=e.target.selectionStart;renderActiveModule(page);const input=document.getElementById('solutionSearch');input?.focus();if(pos!==null&&input?.type!=='search')input?.setSelectionRange(pos,pos)});
+ target.querySelector('#solutionStatusFilter')?.addEventListener('change',e=>{solutionStatusFilter=e.target.value;renderActiveModule(page)});
+ target.querySelectorAll('[data-solution-manage]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.solutionManage;navigate('Minhas Soluções');solutionSelected=id;renderActiveModule('Minhas Soluções');routeUpdate()}));
  target.querySelector('#solutionCategory')?.addEventListener('change',e=>{solutionFilter=e.target.value;renderActiveModule(page)});
  target.querySelectorAll('[data-solution-category]').forEach(b=>b.addEventListener('click',()=>{solutionFilter=b.dataset.solutionCategory;renderActiveModule(page)}));
  target.querySelectorAll('[data-solution-myfilter]').forEach(b=>b.addEventListener('click',()=>{solutionMyFilter=b.dataset.solutionMyfilter;renderActiveModule(page)}));
@@ -3896,7 +3901,7 @@ function bindSolutions(target,page){
   else if(action==='cancel-request'){delete solutionState[id];solutionConfirmation=null}
   else if(action==='activate'||action==='enable'){
    if(solutionNeedsContract(x))return;
-   solutionState[id]={...previous,status:'active',configured:false};solutionConfirmation={id,type:'activate'};
+   solutionState[id]={...previous,status:'active',configured:!solutionHasConfig(x)};solutionConfirmation={id,type:'activate'};
    if(paymentConfigProviders.includes(id)){const c=paymentConfigData(id);paymentConfigSave(id,{...c,providerStatus:'inactive',displayName:c.displayName||x.name})}
   }else if(action==='disable'){
    if(!window.confirm('Desativar '+x.name+'?'))return;
@@ -4569,6 +4574,7 @@ function routeLink(){
  const parts=[routeSlug(vnextPage)];
  if(selectedOrderId&&vnextPage==='Pedidos')parts.push(encodeURIComponent(selectedOrderId),selectedOrderTab);
  else if(paymentConfigProvider&&['Meios de pagamento','Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(vnextPage))parts.push(routeSlug(paymentConfigProvider),paymentConfigTab);
+ else if(solutionSelected&&['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(vnextPage))parts.push('solucao',routeSlug(solutionSelected));
  return '#/'+parts.join('/');
 }
 function routeUpdate(replace=false){
@@ -4588,13 +4594,14 @@ function routeRestore(){
    selectedOrderTab=orderTabsDetail.some(x=>x[0]===parts[2])?parts[2]:'overview';
    renderActiveModule(page);
  }else if(['Meios de pagamento','Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page)&&parts[1]){
-   const provider=paymentConfigProviders.find(id=>routeSlug(id)===parts[1]);
+   if(parts[1]==='solucao'&&page!=='Meios de pagamento'){const item=solutionCatalog.find(x=>routeSlug(x.id)===parts[2]);if(item){solutionSelected=item.id;renderActiveModule(page)}return}
+   const provider=paymentConfigProviders.find(id=>routeSlug(id)===parts[1]&&solutionStatus(id)==='active');
    if(provider){paymentConfigProvider=provider;solutionSelected=provider;paymentConfigTab=({'restrictions':'overview','account':'overview','rules':'methods','pix-boleto':'methods','wallets':'methods','contingency':'risk','promotions':'risk','split':'risk','webhooks':'credentials','tests':'overview','logs':'overview'}[parts[2]]||(['overview','credentials','methods','risk','reconciliation'].includes(parts[2])?parts[2]:'overview'));renderActiveModule(page)}
  }
 }
 window.addEventListener('popstate',routeRestore);
 window.addEventListener('hashchange',routeRestore);
-function navigate(page,options={}){const menuSearch=document.getElementById('sidebarMenuSearch');if(menuSearch)menuSearch.value='';document.getElementById('appShell').classList.remove('sidebar-search-open');vnextPage=page;selectedOrderId=null;solutionSelected=null;paymentConfigProvider=null;document.getElementById('homeShortcut')?.classList.toggle('active',page==='Área de trabalho');renderAdminNav(page);moduleFilters={query:'',status:'Todos',channel:'Todos'};if(['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page)){solutionFilter='Todas';solutionQuery='';solutionMyFilter='Ativas'}if(page==='Área de trabalho'){document.getElementById('pageTitle').textContent='Área de trabalho';document.getElementById('pageSub').textContent='Acompanhe os resultados e identifique onde seu e-commerce mais vende.';document.getElementById('crumb').textContent=page}renderActiveModule(page);if(options.history!==false)routeUpdate();window.scrollTo({top:0,behavior:'instant'})}
+function navigate(page,options={}){const menuSearch=document.getElementById('sidebarMenuSearch');if(menuSearch)menuSearch.value='';document.getElementById('appShell').classList.remove('sidebar-search-open');vnextPage=page;selectedOrderId=null;solutionSelected=null;paymentConfigProvider=null;document.getElementById('homeShortcut')?.classList.toggle('active',page==='Área de trabalho');renderAdminNav(page);moduleFilters={query:'',status:'Todos',channel:'Todos'};if(['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page)){solutionFilter='Todas';solutionStatusFilter='Todas';solutionQuery='';solutionMyFilter='Ativas'}if(page==='Área de trabalho'){document.getElementById('pageTitle').textContent='Área de trabalho';document.getElementById('pageSub').textContent='Acompanhe os resultados e identifique onde seu e-commerce mais vende.';document.getElementById('crumb').textContent=page}renderActiveModule(page);if(options.history!==false)routeUpdate();window.scrollTo({top:0,behavior:'instant'})}
 
 
 /* Autenticação verificada pelo Cloudflare Worker — nunca por senha no navegador. */
