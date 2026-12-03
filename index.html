@@ -3681,7 +3681,7 @@ function renderMySolutions(){
 }
 /* Experiência de configuração de pagamentos, exclusivamente visual. Nenhuma chave é persistida. */
 const paymentConfigProviders=['totvs-pay','pagarme','pagbank','appmax','adyen','braspag'];
-const defaultPaymentSettings=()=>({displayName:'',providerStatus:'inactive',restrictionMode:'none',allowedChannels:'all',wallets:{apple:false,google:false,paypal:false},cardBrands:{visa:false,mastercard:false,elo:false,amex:false,hipercard:false,diners:false,discover:false,jcb:false},contingencyMode:'disabled',promotionsEnabled:false,environment:'sandbox',accountStatus:'pending',accountAlias:'',methods:{credit:true,pix:false,boleto:false,debit:false},pixExpiry:'30',pixInstructions:'',boletoDueDays:'3',boletoInstructions:'',refundMode:'manual',installments:6,minInstallment:'20',capture:'automatic',descriptor:'',statement:'',webhookEnabled:false,webhookEvents:{authorized:true,captured:true,refunded:true,failed:true},retryMode:'controlled',timeout:'30',orderPrefix:'LC',antiFraudMode:'not-configured',threeDSMode:'not-configured',splitMode:'disabled',settlementMode:'provider',reconcileFrequency:'daily',notifyEmail:'',updatedAt:null});
+const defaultPaymentSettings=()=>({displayName:'',providerStatus:'inactive',restrictionMode:'none',allowedChannels:'all',wallets:{apple:false,google:false,paypal:false},cardBrands:{visa:false,mastercard:false,elo:false,amex:false,hipercard:false,diners:false,discover:false,jcb:false},contingencyMode:'disabled',promotionsEnabled:false,environment:'sandbox',accountStatus:'pending',accountAlias:'',methods:{credit:true,pix:false,boleto:false,debit:false},pixExpiry:'30',pixInstructions:'',boletoDueDays:'3',boletoInstructions:'',refundMode:'manual',installments:6,minInstallment:'20',interestMode:'none',interestRate:'0',interestFreeInstallments:'1',capture:'automatic',descriptor:'',statement:'',webhookEnabled:false,webhookEvents:{authorized:true,captured:true,refunded:true,failed:true},retryMode:'controlled',timeout:'30',orderPrefix:'LC',antiFraudMode:'not-configured',threeDSMode:'not-configured',splitMode:'disabled',settlementMode:'provider',reconcileFrequency:'daily',notifyEmail:'',updatedAt:null});
 let paymentConfigStore=(()=>{try{const raw=JSON.parse(localStorage.getItem(PAYMENT_CONFIG_KEY));return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}}catch(e){return {}}})();
 function paymentConfigData(id){return {...defaultPaymentSettings(),...(paymentConfigStore[id]||{}),methods:{...defaultPaymentSettings().methods,...(paymentConfigStore[id]?.methods||{})},wallets:{...defaultPaymentSettings().wallets,...(paymentConfigStore[id]?.wallets||{})},cardBrands:{...defaultPaymentSettings().cardBrands,...(paymentConfigStore[id]?.cardBrands||{})},webhookEvents:{...defaultPaymentSettings().webhookEvents,...(paymentConfigStore[id]?.webhookEvents||{})}}}
 function paymentConfigSave(id,data){paymentConfigStore[id]=data;try{localStorage.setItem(PAYMENT_CONFIG_KEY,JSON.stringify(paymentConfigStore))}catch(e){}}
@@ -3768,7 +3768,7 @@ function renderPaymentConfig(){
   content='<section class="solution-detail"><h3>Parcelamento e processamento</h3><div class="pay-config-fields">'+
   paymentConfigField('installments','Número máximo de parcelas','number',c.installments,[],'Sujeito à oferta comercial do provedor')+
   paymentConfigField('minInstallment','Valor mínimo por parcela (R$)','number',c.minInstallment,[],'Valor ilustrativo, sem validação comercial')+
-  paymentConfigField('capture','Captura do cartão','select',c.capture,[['automatic','Automática'],['manual','Manual / pré-captura']],'Captura manual exige suporte do provedor e fluxo operacional')+
+  paymentConfigField('interestMode','Juros no parcelamento','select',c.interestMode,[['none','Sem juros'],['monthly','Taxa mensal']],'')+paymentConfigField('interestRate','Taxa de juros mensal (%)','text',c.interestRate,[],'Informe a taxa decimal, por exemplo 1,99')+paymentConfigField('interestFreeInstallments','Parcelas sem juros','number',c.interestFreeInstallments,[],'')+paymentConfigField('capture','Captura do cartão','select',c.capture,[['automatic','Automática'],['manual','Manual / pré-captura']],'Captura manual exige suporte do provedor e fluxo operacional')+
   paymentConfigField('descriptor','Descrição na fatura (exemplo)','text',c.descriptor,[],'Sujeita às regras e limites do adquirente')+
   paymentConfigField('orderPrefix','Prefixo de referência do pedido','text',c.orderPrefix,[],'Evite duplicidade de referências entre ambientes')+
   paymentConfigField('refundMode','Fluxo de estorno','select',c.refundMode,[['manual','Solicitação operacional'],['automatic','Automático (quando suportado)']],'Estornos dependem da integração com o provedor')+
@@ -3857,7 +3857,7 @@ function bindPaymentConfig(target,page){
   target.querySelectorAll('[data-pay-secret]').forEach(el=>{el.value=''});
   if(!fields.length)return;
   const id=paymentConfigProvider,c=paymentConfigData(id);
-  target.querySelectorAll('[data-pay-setting]').forEach(el=>{const key=el.dataset.paySetting;if(['displayName','accountAlias','descriptor','orderPrefix','pixInstructions','boletoInstructions','notifyEmail'].includes(key))c[key]=el.value.slice(0,80);else if(['installments','minInstallment','timeout','pixExpiry','boletoDueDays'].includes(key))c[key]=String(Math.max(1,Math.min(999,Number(el.value)||1)));else c[key]=el.value});
+  target.querySelectorAll('[data-pay-setting]').forEach(el=>{const key=el.dataset.paySetting;if(['displayName','accountAlias','descriptor','orderPrefix','pixInstructions','boletoInstructions','notifyEmail'].includes(key))c[key]=el.value.slice(0,80);else if(['installments','minInstallment','timeout','pixExpiry','boletoDueDays','interestFreeInstallments'].includes(key))c[key]=String(Math.max(1,Math.min(999,Number(el.value)||1)));else c[key]=el.value});
   target.querySelectorAll('[data-pay-flag]').forEach(el=>{const key=el.dataset.payFlag;if(['credit','pix','boleto','debit'].includes(key))c.methods[key]=el.checked;else if(['apple','google','paypal'].includes(key))c.wallets[key]=el.checked;else if(['authorized','captured','refunded','failed'].includes(key))c.webhookEvents[key]=el.checked;else if(['webhookEnabled','promotionsEnabled','advancedInstallments','twoCards','tokenization','fraudAnalysis'].includes(key))c[key]=el.checked});
   target.querySelectorAll('[data-pay-brand]').forEach(el=>{if(Object.prototype.hasOwnProperty.call(c.cardBrands,el.dataset.payBrand))c.cardBrands[el.dataset.payBrand]=el.checked});
   c.updatedAt=new Date().toISOString();paymentConfigSave(id,c);
@@ -4234,7 +4234,7 @@ function simulationChannelSelect(id,current){
  return '<label class="sim-field"><span>Canal</span><select id="'+id+'" required><option value="">Selecione o canal</option>'+options.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===current?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
 }
 
-let checkoutSim={scenario:'local',channel:'',customer:'',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};
+let checkoutSim={excludedPromotions:[],scenario:'local',channel:'',customer:'guest',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};
 function simulationContract(channel,customerId=''){
  const customer=registerRows('Clientes').find(x=>String(x.id)===String(customerId));
  const channelRow=registerRows('Lojas e canais').find(x=>x.name===channel||x.code===channel);
@@ -4263,23 +4263,22 @@ function checkoutSubtotal(){return checkoutSim.items.reduce((sum,item)=>sum+Math
 function checkoutFreight(){const d=checkoutDeliveryOptions().find(x=>x.id===checkoutSim.delivery);if(!d)return null;if(checkoutSim.scenario!=='local')return d.price;const row=registerRows('Meios de entrega').find(x=>String(x.internalId||x.code||x.name)===d.id);const raw=row?.fixedPrice??row?.freightValue??row?.price;return raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null}
 function renderPaymentSimulator(){
  const d=checkoutSim,products=checkoutProducts(),customers=registerRows('Clientes').filter(x=>x.status==='Ativo');
- if(!d.channel)d.channel=simulationChannels()[0]?.name||'';
+ if(!simulationChannels().some(x=>x.name===d.channel))d.channel=simulationChannels().find(x=>x.type==='Loja virtual')?.name||simulationChannels()[0]?.name||'';
  const field=(id,label,type,value,attrs='')=>'<label class="sim-field"><span>'+label+'</span><input id="ps-'+id+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
  const select=(id,label,options,current='')=>'<label class="sim-field"><span>'+label+'</span><select id="ps-'+id+'">'+options.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
  const delivery=checkoutDeliveryOptions();
  if(!delivery.some(x=>x.id===d.delivery))d.delivery='';
  const cart='<div class="domain-table"><table><thead><tr><th>Produto</th><th>SKU</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th><th></th></tr></thead><tbody>'+d.items.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.sku)+'</td><td><input aria-label="Quantidade de '+esc(x.name)+'" data-ps-qty="'+i+'" type="number" min="1" max="9999" step="1" value="'+x.qty+'" style="width:80px"></td><td>'+fmtMoney(x.price)+'</td><td>'+fmtMoney(x.qty*x.price)+'</td><td><button type="button" class="icon-button" data-ps-remove="'+i+'">Remover</button></td></tr>').join('')+'</tbody></table></div>';
  return '<p class="hint">Reproduza o checkout sem criar pedidos ou cobranças.</p><section class="panel simulation-card"><div class="simulation-section-heading"><h3>1. Canal e cliente</h3></div><div class="simulation-grid">'+
- simulationChannelSelect('ps-channel',d.channel)+select('customer','Cliente',[['','Selecione um cliente'],['guest','Visitante / compra sem cadastro'],...customers.map(x=>[x.id,x.name+' · '+x.id])],d.customer)+
- '</div><p class="hint">'+esc(simulationContract(d.channel,d.customer).source)+'</p><div class="simulation-section-heading"><h3>2. Carrinho</h3></div><div class="simulation-grid">'+field('search','Pesquisar produto por nome ou SKU','search','','placeholder="Digite nome ou SKU" autocomplete="off"')+field('addqty','Quantidade','number','1','min="1" max="9999" step="1"')+'</div><div id="ps-search-results" aria-live="polite"></div>'+
+ simulationChannelSelect('ps-channel',d.channel)+field('customer-search','Pesquisar cliente','search','','placeholder="Nome, e-mail, CPF/CNPJ ou código" autocomplete="off"')+'<input type="hidden" id="ps-customer" value="'+esc(d.customer||'guest')+'">'+
+ '</div><div id="ps-customer-results" aria-live="polite"></div><p class="hint">Cliente: '+esc(customers.find(x=>String(x.id)===String(d.customer))?.name||'Visitante / sem cadastro')+' <button type="button" class="detail-back" id="ps-clear-customer">Limpar cliente</button></p><p class="hint">'+esc(simulationContract(d.channel,d.customer).source)+'</p><div class="simulation-section-heading"><h3>2. Carrinho</h3></div><div class="simulation-grid">'+field('search','Pesquisar produto por nome ou SKU','search','','placeholder="Digite nome ou SKU" autocomplete="off"')+field('addqty','Quantidade','number','1','min="1" max="9999" step="1"')+'</div><div id="ps-search-results" aria-live="polite"></div>'+
  (d.items.length?cart:'<p class="hint">Nenhum produto adicionado.</p>')+'<p>Subtotal dos produtos: <strong>'+fmtMoney(checkoutSubtotal())+'</strong></p>'+
- '<div class="simulation-section-heading"><h3>3. Entrega</h3></div><div class="simulation-grid">'+field('cep','CEP de destino','text',d.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000"')+select('delivery','Transportadora / meio de entrega',[['','Selecione o meio de entrega'],...delivery.map(x=>[x.id,x.name+' · '+x.type])],d.delivery)+'</div><p class="hint">'+(checkoutFreight()===null?'Valor de frete não cotado. Depende da tabela ou API do meio selecionado.':'Frete cadastrado: '+fmtMoney(checkoutFreight()))+'</p>'+
+ '<div class="simulation-section-heading"><h3>3. Entrega</h3></div><div class="simulation-grid">'+field('cep','CEP de destino (opcional)','text',d.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000"')+select('delivery','Transportadora / meio de entrega',[['','Selecione o meio de entrega'],...delivery.map(x=>[x.id,x.name+' · '+x.type])],d.delivery)+'</div><p class="hint">'+(checkoutFreight()===null?'Valor de frete não cotado. Depende da tabela ou API do meio selecionado.':'Frete cadastrado: '+fmtMoney(checkoutFreight()))+'</p>'+
  '<div class="simulation-section-heading"><h3>4. Promoções e cupom</h3></div><div class="simulation-grid">'+field('coupon','Código do cupom (opcional)','text',d.coupon)+'</div><div id="ps-promotions" aria-live="polite"></div>'+
  '<div class="simulation-section-heading"><h3>5. Pagamento</h3></div><div class="simulation-grid">'+
  select('provider','Provedor',paymentConfigProviders.map(id=>[id,solutionCatalog.find(x=>x.id===id)?.name||id]),d.provider)+
  select('method','Forma de pagamento',[['credit','Cartão de crédito'],['pix','Pix'],['boleto','Boleto'],['debit','Cartão de débito']],d.method)+
  (d.method==='credit'||d.method==='debit'?select('brand','Bandeira',[['','Selecione'],['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['diners','Diners'],['discover','Discover'],['jcb','JCB']],d.brand):'')+
- (d.method==='credit'||d.method==='debit'?field('bin','BIN do cartão (opcional)','text',d.bin||'','inputmode="numeric" maxlength="8" placeholder="6 a 8 dígitos"'):'')+
  (d.method==='credit'?field('installments','Parcelas','number',d.installments,'min="1" max="'+Math.max(1,Number(checkoutConfig().installments)||1)+'" step="1"'):'')+
  '</div><div class="simulation-actions"><button class="primary" type="button" id="ps-run">Simular checkout</button><button type="button" id="ps-reset">Limpar</button></div><div id="ps-result" aria-live="polite"></div></section>';
 }
@@ -4296,7 +4295,7 @@ function checkoutPromotionPreview(){
   const methodLabels={credit:'Cartão de crédito',debit:'Cartão de débito',pix:'Pix',boleto:'Boleto'};
   if(tokens(p.eligiblePayment).length&&!tokens(p.eligiblePayment).some(x=>[norm(d.method),norm(methodLabels[d.method]),norm(solutionCatalog.find(v=>v.id===d.provider)?.name)].includes(x)))fail.push('Meio de pagamento diferente');
   if(tokens(p.eligibleBrand).length&&!d.brand)pending.push('Selecione a bandeira');else if(tokens(p.eligibleBrand).length&&!tokens(p.eligibleBrand).includes(norm(d.brand)))fail.push('Bandeira diferente');
-  if(tokens(p.eligibleBin).length&&!d.bin)pending.push('Informe o BIN');else if(tokens(p.eligibleBin).length&&!tokens(p.eligibleBin).some(x=>String(d.bin).startsWith(x)))fail.push('BIN diferente');
+  if(tokens(p.eligibleBin).length)pending.push('Promoção condicionada ao cartão; confirmação no checkout real');
   if(!d.items.length)pending.push('Adicione produtos');
   else if(subtotal<Number(p.minSubtotal||0))fail.push('Subtotal abaixo do mínimo');
   if(p.kind==='Vale')pending.push('Validação de saldo necessária');
@@ -4310,26 +4309,31 @@ function checkoutPromotionPreview(){
   const type=p.discountType,amount=Number(p.discount);
   if(!['Percentual','Valor fixo','Frete grátis'].includes(type)||(type!=='Frete grátis'&&(!Number.isFinite(amount)||amount<=0||(type==='Percentual'&&amount>100))))pending.push('Benefício não configurado');
   if(type==='Frete grátis'&&freight===null)pending.push('Frete ainda não cotado');
-  if(fail.length||pending.length)checks.push([name,fail.length?'Não elegível':'Validação pendente',[...fail,...pending].join('; ')]);else eligible.push({p,name,skus});
+  const key=String(p.internalId||p.code||name);if(fail.length||pending.length)checks.push([name,fail.length?'Não elegível':'Validação pendente',[...fail,...pending].join('; '),'']);else eligible.push({p,name,skus,key});
  }
  const evaluate=list=>{const balances=d.items.map(x=>({sku:norm(x.sku),value:Math.round(x.price*100)*x.qty}));let ship=Math.round((freight||0)*100);
  for(const x of list){if(x.p.discountType==='Frete grátis'){ship=0;continue}const matching=balances.filter(b=>!x.skus.length||x.skus.includes(b.sku));const sum=matching.reduce((n,b)=>n+b.value,0);let reduction=Math.min(sum,Math.round(x.p.discountType==='Percentual'?sum*Number(x.p.discount)/100:Number(x.p.discount)*100));for(const line of matching){const take=Math.min(line.value,reduction);line.value-=take;reduction-=take}}
  return (Math.round((subtotal+(freight||0))*100)-balances.reduce((n,b)=>n+b.value,0)-ship)/100};
- const choices=[[],...eligible.map(x=>[x]),eligible.filter(x=>x.p.stacking==='Sim')];choices.sort((a,b)=>evaluate(b)-evaluate(a));const applied=choices[0],discount=evaluate(applied);
- for(const x of eligible)checks.push([x.name,applied.includes(x)?'Aplicada':'Elegível',applied.includes(x)?'Benefício considerado no cenário':'Não acumulada no cenário escolhido']);
+ const included=eligible.filter(x=>!(d.excludedPromotions||[]).includes(x.key));const choices=[[],...included.map(x=>[x]),included.filter(x=>x.p.stacking==='Sim')];choices.sort((a,b)=>evaluate(b)-evaluate(a));const applied=choices[0],discount=evaluate(applied);
+ for(const x of eligible)checks.push([x.name,applied.includes(x)?'Aplicada':(d.excludedPromotions||[]).includes(x.key)?'Removida':'Elegível',applied.includes(x)?'Benefício considerado no cálculo':(d.excludedPromotions||[]).includes(x.key)?'Removida da simulação':'Não acumulada no cálculo',x.key]);
  return {checks,discount,subtotal,freight,total:Math.max(0,Math.round((subtotal+(freight||0)-discount)*100)/100)};
 }
 function bindPaymentSimulator(target,page){
  if(page!=='Simulador de pagamento')return;
  const get=k=>target.querySelector('#ps-'+k),val=k=>(get(k)?.value||'').trim(),result=get('result'),d=checkoutSim;
- const read=()=>{for(const k of ['channel','customer','delivery','cep','coupon','provider','method','brand','bin','installments'])d[k]=get(k)?val(k):k==='installments'?'1':''};
- const refresh=()=>{const p=checkoutPromotionPreview();get('promotions').innerHTML=(p.checks.length?demoTable(['Promoção vigente','Resultado','Motivo'],p.checks):'<p class="hint">Nenhuma promoção ou cupom ativo dentro da vigência no cadastro local.</p>')+'<p>Descontos estimados: '+fmtMoney(p.discount)+'</p>';result.innerHTML=''};
+ const read=()=>{for(const k of ['channel','customer','delivery','cep','coupon','provider','method','brand','installments'])d[k]=get(k)?val(k):k==='installments'?'1':''};
+ const refresh=()=>{const p=checkoutPromotionPreview();get('promotions').innerHTML=(p.checks.length?'<div class="domain-table"><table><thead><tr><th>Promoção ativa</th><th>Resultado</th><th>Motivo</th><th>Ação</th></tr></thead><tbody>'+p.checks.map(([name,status,reason,key])=>'<tr><td>'+esc(name)+'</td><td>'+esc(status)+'</td><td>'+esc(reason)+'</td><td>'+(key?'<button type="button" class="detail-back" data-ps-promo="'+esc(key)+'">'+((d.excludedPromotions||[]).includes(key)?'Aplicar':'Remover')+'</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="hint">Nenhuma promoção ou cupom ativo dentro da vigência.</p>')+'<p>Descontos estimados: '+fmtMoney(p.discount)+'</p>';result.innerHTML=''};
+ get('promotions').addEventListener('click',e=>{const btn=e.target.closest('[data-ps-promo]');if(!btn)return;const key=btn.dataset.psPromo;d.excludedPromotions=d.excludedPromotions||[];d.excludedPromotions=d.excludedPromotions.includes(key)?d.excludedPromotions.filter(x=>x!==key):[...d.excludedPromotions,key];read();refresh()});
  const sync=()=>{read();refresh()};
  get('method').addEventListener('change',()=>{read();d.brand='';d.bin='';d.installments='1';renderActiveModule(page)});
  get('provider').addEventListener('change',()=>{read();d.installments='1';renderActiveModule(page)});
  get('channel').addEventListener('change',()=>{read();d.delivery='';renderActiveModule(page)});
- get('customer').addEventListener('change',()=>{read();d.delivery='';renderActiveModule(page)});
- for(const k of ['delivery','cep','coupon','brand','bin','installments'])get(k)?.addEventListener('change',sync);
+ const customerSearch=get('customer-search'),customerResults=get('customer-results');
+ const chooseCustomer=id=>{read();d.customer=id;renderActiveModule(page)};
+ customerSearch.addEventListener('input',()=>{const q=adminSearchNormalize(customerSearch.value);if(!q){customerResults.innerHTML='';return}const matches=registerRows('Clientes').filter(x=>x.status==='Ativo'&&adminSearchNormalize([x.name,x.id,x.email,x.document,x.cpf,x.cnpj].filter(Boolean).join(' ')).includes(q)).slice(0,20);customerResults.innerHTML=matches.length?'<div class="domain-table"><table><thead><tr><th>Cliente</th><th>E-mail</th><th></th></tr></thead><tbody>'+matches.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.email||'—')+'</td><td><button type="button" class="detail-back" data-ps-customer="'+esc(x.id)+'">Selecionar →</button></td></tr>').join('')+'</tbody></table></div>':'<p class="hint">Nenhum cliente encontrado.</p>'});
+ customerResults.addEventListener('click',e=>{const b=e.target.closest('[data-ps-customer]');if(b)chooseCustomer(b.dataset.psCustomer)});
+ get('clear-customer').addEventListener('click',()=>chooseCustomer('guest'));
+ for(const k of ['delivery','cep','coupon','brand','installments'])get(k)?.addEventListener('change',sync);
  get('coupon').addEventListener('input',()=>{read();refresh()});
 
  const search=get('search'),searchResults=get('search-results');
@@ -4340,10 +4344,10 @@ function bindPaymentSimulator(target,page){
  target.querySelectorAll('[data-ps-scenario]').forEach(btn=>btn.addEventListener('click',()=>{const mode=btn.dataset.psScenario,channel=simulationChannels()[0]?.name||'',customer=registerRows('Clientes').find(x=>x.status==='Ativo')?.id||'guest';checkoutSim={scenario:mode,channel,customer:mode==='local'?'':customer,delivery:mode==='local'?'':'demo-standard',cep:mode==='local'?'':'01001000',coupon:mode==='boleto'?'TESTE20':'',provider:'totvs-pay',method:mode==='boleto'?'boleto':mode==='credit'||mode==='blocked'?'credit':'pix',brand:mode==='credit'?'visa':mode==='blocked'?'amex':'',installments:mode==='credit'?'3':'1',items:mode==='local'?[]:checkoutProducts().filter(p=>Number(p.stock)>0).slice(0,2).map(p=>({sku:p.sku,name:p.name,price:Number(p.price),qty:1}))};renderActiveModule(page)}));
  target.querySelectorAll('[data-ps-qty]').forEach(el=>el.addEventListener('change',()=>{read();const qty=Number(el.value);if(Number.isInteger(qty)&&qty>=1&&qty<=9999)d.items[Number(el.dataset.psQty)].qty=qty;renderActiveModule(page)}));
  target.querySelectorAll('[data-ps-remove]').forEach(el=>el.addEventListener('click',()=>{read();d.items.splice(Number(el.dataset.psRemove),1);renderActiveModule(page)}));
- get('reset').addEventListener('click',()=>{checkoutSim={scenario:'local',channel:'',customer:'',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};renderActiveModule(page)});
+ get('reset').addEventListener('click',()=>{checkoutSim={excludedPromotions:[],scenario:'local',channel:'',customer:'guest',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};renderActiveModule(page)});
  get('run').addEventListener('click',()=>{
   read();const p=checkoutPromotionPreview(),n=Number(d.installments),c=checkoutConfig(),reasons=[];
-  if(!simulationChannels().some(x=>x.name===d.channel)||!d.customer||!d.items.length||!d.delivery||!/^\d{5}-?\d{3}$/.test(d.cep)||!Number.isInteger(n)||n<1){result.innerHTML='<p class="sim-error" role="alert">Selecione canal, cliente, produtos, meio de entrega, CEP válido e condições de pagamento.</p>';return}
+  const missing=[];if(!simulationChannels().some(x=>x.name===d.channel))missing.push('Selecione o canal.');if(!d.items.length)missing.push('Adicione pelo menos um produto.');if(d.cep&&!/^\d{5}-?\d{3}$/.test(d.cep))missing.push('CEP inválido: informe 8 dígitos.');if(!Number.isInteger(n)||n<1)missing.push('Informe uma quantidade válida de parcelas.');if(missing.length){result.innerHTML='<p class="sim-error" role="alert">'+esc(missing.join(' '))+'</p>';return}
   if(p.freight===null)reasons.push('Frete não cotado: total e parcelas são parciais.');
   const commercial=simulationContract(d.channel,d.customer),rule=commercial.rule,methodLabel=({credit:'Cartão de crédito',debit:'Cartão de débito',pix:'Pix',boleto:'Boleto'})[d.method];
   if(commercial.ambiguous)reasons.push('Mais de um contrato aplicável; confirme a precedência.');
@@ -4351,15 +4355,14 @@ function bindPaymentSimulator(target,page){
   if(Number(rule?.orderMin)>p.subtotal)reasons.push('Subtotal abaixo do mínimo contratual.');
   if(Number(rule?.orderMax)>0&&p.subtotal>Number(rule.orderMax))reasons.push('Subtotal acima do máximo contratual.');
   if(Number(rule?.quantityLimit)>0&&d.items.reduce((n,x)=>n+x.qty,0)>Number(rule.quantityLimit))reasons.push('Quantidade acima do limite contratual.');
-  if(d.bin&&!/^\d{6,8}$/.test(d.bin))reasons.push('BIN inválido: informe somente 6 a 8 dígitos.');
   if(c.providerStatus!=='active')reasons.push('Provedor inativo.');
   if(!c.methods[d.method])reasons.push('Forma de pagamento não habilitada.');
   if(!simulationChannelMatches(({store:'Loja virtual',b2b:'B2B',all:'all'})[c.allowedChannels]||c.allowedChannels,d.channel))reasons.push('Canal não permitido pelo provedor.');
   if(['credit','debit'].includes(d.method)&&(!d.brand||!c.cardBrands[d.brand]))reasons.push('Bandeira não habilitada.');
   if(d.method==='credit'&&n>Number(c.installments))reasons.push('Quantidade de parcelas superior ao limite.');
-  const cents=Math.round(p.total*100),base=Math.floor(cents/n),last=cents-base*(n-1);
+  const rate=Number(String(c.interestRate||'0').replace(',','.'))/100,withInterest=d.method==='credit'&&c.interestMode==='monthly'&&n>Number(c.interestFreeInstallments||1);const validRate=Number.isFinite(rate)&&rate>0;if(withInterest&&!validRate)reasons.push('Taxa de juros não configurada ou inválida.');const financed=withInterest&&validRate?p.total*rate/(1-Math.pow(1+rate,-n))*n:p.total;const cents=Math.round(financed*100),base=Math.floor(cents/n),last=cents-base*(n-1);
   if(p.freight!==null&&n>1&&base/100<Number(c.minInstallment||0))reasons.push('Parcela abaixo do valor mínimo.');
-  result.innerHTML='<div class="simulation-section-heading"><h3>Resumo do checkout</h3></div><p class="'+(reasons.length?'sim-error':'hint')+'">'+esc(reasons.join(' ')||'Condições compatíveis com o cenário selecionado.')+'</p><div class="simulation-result">'+[['Produtos',fmtMoney(p.subtotal)],['Frete',p.freight===null?'A cotar':fmtMoney(p.freight)],['Descontos',fmtMoney(p.discount)],['Total'+(p.freight===null?' parcial':''),fmtMoney(p.total)],...(d.method==='credit'?[['Parcelamento sem juros',n>1?(n-1)+' × '+fmtMoney(base/100)+' + '+fmtMoney(last/100):fmtMoney(p.total)]]:[['Pagamento à vista',fmtMoney(p.total)]])].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div><p class="hint">Simulação local, sem pedido, cobrança, cotação real ou reserva de estoque. Regras de promoção e acumulação são demonstrativas.</p>';
+  result.innerHTML='<div class="simulation-section-heading"><h3>Resumo do checkout</h3></div><p class="'+(reasons.length?'sim-error':'hint')+'">'+esc(reasons.join(' ')||'Condições compatíveis com o cenário selecionado.')+'</p><div class="simulation-result">'+[['Produtos',fmtMoney(p.subtotal)],['Frete',p.freight===null?'A cotar':fmtMoney(p.freight)],['Descontos',fmtMoney(p.discount)],['Total'+(p.freight===null?' parcial':''),fmtMoney(p.total)],...(d.method==='credit'?[[withInterest?(validRate?'Parcelamento com juros':'Parcelamento — juros pendentes'):'Parcelamento sem juros',n>1?(n-1)+' × '+fmtMoney(base/100)+' + '+fmtMoney(last/100):fmtMoney(p.total)]]:[['Pagamento à vista',fmtMoney(p.total)]]),...(withInterest&&validRate?[['Juros',fmtMoney(financed-p.total)],['Total com juros',fmtMoney(financed)]]:[])].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div><p class="hint">Simulação local, sem pedido, cobrança, cotação real ou reserva de estoque. Regras de promoção e acumulação são demonstrativas.</p>';
  });
  sync();
 }
