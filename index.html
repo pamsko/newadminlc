@@ -1134,6 +1134,62 @@ body.dark-mode #moduleView .pay-card-brand:has(input:checked){background:#164454
  .shell.sidebar-search-open .sidebar .nav-search-meta{display:grid}
  .shell.sidebar-search-open .sidebar .nav-child{display:flex}
 }
+
+/* Refinamento visual clean: hierarquia tipográfica mais leve (dezembro/2026) */
+:root{--shadow:0 1px 3px rgba(1,33,49,.035)}
+/* Superfícies: profundidade discreta, sem excesso de bordas e sombra. */
+.panel,#moduleView .panel,.insight-panel,.attention-card{box-shadow:0 1px 3px rgba(1,33,49,.035)}
+.panel{border-color:var(--line);border-radius:12px}
+.section-pad{padding:18px}
+.attention-card{background:var(--card);border-color:var(--line);border-radius:10px}
+.attention-card:hover{background:var(--bg);border-color:#9bc7d6}
+.attention-symbol{background:#ebf6f9;color:#217c93}
+/* Tipografia: títulos de seção medium e valores em semibold, em vez de bold pesado. */
+.heading h1,#pageTitle{font-weight:600;letter-spacing:-.025em}
+.panel-title h2,#moduleView .panel-title h2,#dashboardView .panel-title h2{font-weight:600;letter-spacing:-.012em}
+#dashboardView .insight-panel .panel-title h2{font-size:16px;font-weight:600}
+#moduleView h2,#moduleView .detail-heading h2{font-weight:600;letter-spacing:-.02em}
+#moduleView h3,#moduleView h4{font-weight:600}
+.kpi-head{font-weight:500;color:var(--muted)}
+.kpi strong{font-size:23px;font-weight:600;letter-spacing:-.025em}
+.attention-card strong{font-size:25px;font-weight:600;letter-spacing:-.02em}
+.attention-card small{font-weight:500}
+.attention-card em{font-weight:500}
+#dashboardView .online-visitors-summary strong{font-weight:600;font-size:32px;letter-spacing:-.035em}
+#dashboardView .online-visitors-label b{font-weight:600}
+#moduleView .detail-info strong{font-weight:600}
+#moduleView .simulation-result strong{font-weight:600}
+.insight-approval-summary strong{font-weight:600}
+.module-detail-grid b,.module-table td b,.key-values b{font-weight:600}
+.eyebrow{font-weight:600;letter-spacing:.08em}
+.demo-chip{font-weight:500;border-color:var(--line);background:var(--bg)}
+/* Ações: seleção clara, sem muitos destaques concorrentes. */
+.nav-label{font-weight:600;letter-spacing:.1em}
+.nav-item.active{font-weight:600;background:#164252;border-left:2px solid #47bbd4;padding-left:11px}
+.nav-child.active{font-weight:600}
+.sidebar-search-label,.nav-search-meta b{font-weight:500}
+.breadcrumb b{font-weight:600}
+.segmented button,.insight-toggle button{font-weight:500}
+.segmented button.active,.insight-toggle button.active{font-weight:600}
+#moduleView .order-tabs button,.detail-tabs button{font-weight:500}
+#moduleView .order-tabs button.active,.detail-tabs button.active{font-weight:600}
+#moduleView .expanded-register-header h2{font-weight:600}
+#moduleView .expanded-section-title h3{font-weight:600}
+.expanded-register-header h2,.expanded-section-title h3{font-weight:600}
+.expanded-register-tabs.admin-stepper button b,
+#moduleView .pay-config-tabs.admin-stepper button .admin-step-title{font-weight:500}
+.expanded-register-tabs.admin-stepper button.active b,
+#moduleView .pay-config-tabs.admin-stepper button.active .admin-step-title{font-weight:600}
+#moduleView .payment-general-row strong{font-weight:600}
+#moduleView .pay-card-brand{font-weight:500}
+#moduleView .pay-card-brands legend{font-weight:600}
+#moduleView .simulation-card h3{font-weight:600}
+#moduleView .sim-field{font-weight:500}
+/* Modo escuro: preservar contraste e suavizar superfícies. */
+.dark-mode .attention-card{background:var(--card);border-color:var(--line)}
+.dark-mode .attention-card:hover{background:#1c3d4a}
+.dark-mode .attention-symbol{background:#1c4352;color:#92d5e6}
+
 </style>
 <!-- Estilos independentes da tela de login: evita regressões dos módulos. -->
 <style id="login-isolated-styles">
