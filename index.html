@@ -1220,6 +1220,21 @@ body.dark-mode #appShell {--action-link:#75c9dc}
 #appShell .workspace .simulation-actions {gap:12px}
 #appShell .workspace .simulation-actions #ps-reset {background:transparent;border:0;box-shadow:none;color:var(--action-link);font-weight:400}
 #appShell .workspace .simulation-actions #ps-reset:hover {text-decoration:underline}
+
+/* Interface administrativa de baixa densidade visual */
+#appShell .workspace {--line:#dce4ec;--shadow:none}
+body:not(.dark-mode) #appShell .workspace {--bg:#f5f7f9;--text:#152d3e;--muted:#617488;background:var(--bg)}
+body.dark-mode #appShell .workspace {--line:#304756}
+#appShell .workspace .topbar {min-height:58px;height:58px}
+#appShell .workspace .content {padding-top:24px}
+#appShell .workspace .heading {margin-bottom:22px}
+#appShell .workspace :is(.panel,.simulation-card,.solution-card,.solution-detail,.vnext-panel) {border-radius:7px;box-shadow:none}
+#appShell .workspace .kpi-head {font-weight:400}
+#appShell .workspace .nav-label {font-weight:400}
+#appShell .workspace .simulation-section-heading h3 {font-weight:500}
+#appShell .workspace .solution-card h3 {font-weight:500}
+#appShell .workspace .solution-card p {line-height:1.55}
+
 </style>
 <!-- Estilos independentes da tela de login: evita regressões dos módulos. -->
 <style id="login-isolated-styles">
@@ -1948,7 +1963,7 @@ const registerEditorSections={
 'Promoções':[
 ['Identificação',['code','name','kind','status','channel']],
 ['Vigência',['start','end','timezone']],
-['Aplicação e regras',['discountType','discount','couponCode','minSubtotal','usageLimit','eligibleSkus','eligibleGroups','stacking','notes']]
+['Aplicação e regras',['discountType','discount','couponCode','minSubtotal','usageLimit','eligibleSkus','eligibleGroups','eligiblePayment','eligibleBrand','eligibleBin','stacking','notes']]
 ],
 'Cotações e compras':[
 ['Identificação',['code','company','buyer','status','channel','contract']],
@@ -1972,9 +1987,9 @@ const registerEditorSections={
 'Unidades de negócio':[['Dados gerais',['code','name','status','integrationId','description']],['Módulos e permissões',['modules','linkedUsers','channel','notes']]],
 'Webhooks':[['Identificação e evento',['code','name','entity','event','status']],['Entrega e rastreabilidade',['endpoint','timeoutSeconds','retryLimit','errorPolicy','notes']]],
 'Integrações':[['Identificação',['code','name','type','status','integrationId']],['Escopo e comportamento',['channel','endpoint','timeoutSeconds','retryLimit','notes']]],
-'Lojas e canais':[['Identificação',['code','name','type','status','integrationId']],['Configurações comerciais',['channel','catalog','paymentMethods','deliveryMethods','notes']]],
+'Lojas e canais':[['Identificação',['code','name','type','status','integrationId']],['Configurações comerciais',['channel','catalog','contract','paymentMode','paymentMethods','deliveryMode','deliveryMethods','notes']]],
 'Meios de pagamento':[['Identificação',['code','name','type','status']],['Abrangência',['channel','paymentMethods','notes']]],
-'Meios de entrega':[['Identificação',['code','name','type','status']],['Abrangência',['channel','shippingDays','notes']]],
+'Meios de entrega':[['Identificação',['code','name','type','status']],['Abrangência',['channel','shippingDays','fixedPrice','notes']]],
 'Usuários e permissões':[['Perfil',['code','name','status']],['Escopo e atribuições',['channel','modules','linkedUsers','notes']]]
 };
 const registerExtraFields={
@@ -1989,9 +2004,9 @@ const registerExtraFields={
  channel:['Canal','select',false,['Loja virtual','B2B','Marketplace']],indexingStatus:['Estado de indexação ilustrativo','select',false,['Não indexado','Em fila','Indexado']],replicationStatus:['Estado de replicação ilustrativo','select',false,['Pendente','Replicado','Falha']],publicationNotes:['Observações de publicação','textarea'],
  phone:['Telefone','tel'],mobile:['Celular','tel'],postalCode:['CEP','text'],address:['Logradouro','text'],number:['Número','text'],complement:['Complemento','text'],district:['Bairro','text'],city:['Cidade','text'],uf:['UF','select',false,['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']],addressType:['Tipo de endereço','select',false,['Principal','Comercial','Entrega','Filial']],parentCompany:['Matriz / empresa relacionada','text'],linkedCompanies:['Filiais ou empresas vinculadas','textarea'],companyTradeName:['Nome fantasia','text'],moderationReason:['Justificativa / observações de moderação','textarea'],registrationSource:['Origem do cadastro','select',false,['Admin','Loja','ERP','Integração']],emailVerified:['E-mail verificado','select',false,['Não','Sim']],documentVerified:['Documento verificado','select',false,['Não','Sim']],accountNotes:['Anotações da conta','textarea'],
  description:['Descrição','textarea'],showOnStore:['Exibir na loja','select',false,['Sim','Não']],sortOrder:['Ordem de exibição','number'],catalog:['Catálogo de referência','text'],integrationId:['Código externo','text'],attributes:['Atributos vinculados','textarea'],navigationNotes:['Observações de navegação','textarea'],
- catalogMode:['Catálogo permitido','select',false,['Todos os produtos','Seleção dinâmica','Lista específica']],productList:['Lista de produtos / mix','textarea'],priceMode:['Origem de preço','select',false,['Preço do módulo','Preço do contrato']],priceList:['Lista de preços','text'],stockMode:['Origem do estoque','select',false,['Módulo/canal','Específico do contrato']],paymentMode:['Condições de pagamento','select',false,['Todas ativas','Seleção explícita']],paymentMethods:['Meios de pagamento permitidos','text'],deliveryMode:['Condições de entrega','select',false,['Todas ativas','Seleção explícita']],deliveryMethods:['Modalidades de entrega permitidas','text'],orderMin:['Pedido mínimo (R$)','money'],orderMax:['Pedido máximo (R$) — vazio significa sem limite','money'],quantityLimit:['Quantidade máxima — vazio significa sem limite','number'],creditMode:['Controle de crédito','select',false,['Sem controle','Limitado']],creditLimit:['Limite de crédito (R$)','money'],creditCycle:['Competência do crédito','select',false,['Mensal','Por período','Não aplicável']],
+ catalogMode:['Catálogo permitido','select',false,['Todos os produtos','Seleção dinâmica','Lista específica']],productList:['Lista de produtos / mix','textarea'],priceMode:['Origem de preço','select',false,['Preço do módulo','Preço do contrato']],priceList:['Lista de preços','text'],stockMode:['Origem do estoque','select',false,['Módulo/canal','Específico do contrato']],fixedPrice:['Valor fixo de referência (R$)','money'],paymentMode:['Condições de pagamento','select',false,['Todas ativas','Seleção explícita']],paymentMethods:['Meios de pagamento permitidos','text'],deliveryMode:['Condições de entrega','select',false,['Todas ativas','Seleção explícita']],deliveryMethods:['Modalidades de entrega permitidas','text'],orderMin:['Pedido mínimo (R$)','money'],orderMax:['Pedido máximo (R$) — vazio significa sem limite','money'],quantityLimit:['Quantidade máxima — vazio significa sem limite','number'],creditMode:['Controle de crédito','select',false,['Sem controle','Limitado']],creditLimit:['Limite de crédito (R$)','money'],creditCycle:['Competência do crédito','select',false,['Mensal','Por período','Não aplicável']],
  scope:['Escopo do grupo','select',false,['Todos os canais','Por canal']],priority:['Prioridade de aplicação','number'],groupType:['Tipo de grupo','select',false,['Padrão','Clube de vantagens','Clube de assinaturas']],defaultChannel:['Canal padrão','text'],contract:['Contrato relacionado','text'],members:['Clientes / empresas do grupo','textarea'],pricePolicy:['Política de preço','textarea'],creditNotes:['Política de crédito','textarea'],
- timezone:['Fuso de referência','select',false,['America/Sao_Paulo','UTC']],discountType:['Tipo de desconto','select',false,['Percentual','Valor fixo','Frete grátis']],discount:['Valor do desconto','decimal'],couponCode:['Código de cupom','text'],minSubtotal:['Subtotal mínimo (R$)','money'],usageLimit:['Limite de utilizações','number'],eligibleSkus:['SKUs participantes','textarea'],eligibleGroups:['Grupos elegíveis','textarea'],stacking:['Acumular promoções','select',false,['Não','Sim']],
+ eligiblePayment:['Meios de pagamento elegíveis (nomes ou modalidades)','text'],eligibleBrand:['Bandeiras elegíveis','text'],eligibleBin:['BIN elegível (prefixo, sem número completo)','text'],timezone:['Fuso de referência','select',false,['America/Sao_Paulo','UTC']],discountType:['Tipo de desconto','select',false,['Percentual','Valor fixo','Frete grátis']],discount:['Valor do desconto','decimal'],couponCode:['Código de cupom','text'],minSubtotal:['Subtotal mínimo (R$)','money'],usageLimit:['Limite de utilizações','number'],eligibleSkus:['SKUs participantes','textarea'],eligibleGroups:['Grupos elegíveis','textarea'],stacking:['Acumular promoções','select',false,['Não','Sim']],
  items:['Itens da cotação','textarea'],currency:['Moeda','select',false,['BRL','USD']],requestedDelivery:['Entrega pretendida','date'],approver:['Aprovador','text'],createdAt:['Data da solicitação','date'],expiresAt:['Expiração','date'],approvalNotes:['Observações da aprovação','textarea'],orderCode:['Pedido gerado','text'],notes:['Observações','textarea']
 };
 function registerEditorFields(page){
@@ -3594,6 +3609,18 @@ const solutionCatalog=[
 {id:'rdstation',name:'RD Station',category:'Marketing',provider:'RD Station',summary:'Integração para jornadas de marketing e relacionamento.',features:['Fluxos de marketing conforme integração','Conexão com ferramentas externas','Gestão de credenciais'],kind:'contract',icon:'marketing'},
 {id:'recaptcha',name:'reCAPTCHA',category:'Segurança',provider:'Google',summary:'Proteção adicional de formulários e interações da loja.',features:['Proteção de formulários','Configuração de chaves','Políticas de segurança'],kind:'activation',icon:'shield',route:'Segurança e privacidade'}
 ];
+solutionCatalog.push(
+{id:'afiliados',name:'Módulo de afiliados',category:'Marketing',provider:'Linx Commerce',summary:'Gestão de afiliados e acompanhamento de sua operação.',features:['Cadastro de afiliados','Dashboard de afiliado','Painel do administrador'],kind:'contract',icon:'users'},
+{id:'representantes',name:'Representantes de vendas',category:'B2B',provider:'Linx Commerce',summary:'Gestão de representantes, hierarquia e orçamentos.',features:['Cadastro de representantes','Hierarquia','Orçamentos e cupons'],kind:'contract',icon:'users',route:'Representantes comerciais'},
+{id:'site-in-store',name:'Site in Store',category:'Omnicanalidade',provider:'Linx Commerce',summary:'Venda assistida e integração da operação de loja.',features:['Configuração da operação','Jornada de venda assistida'],kind:'contract',icon:'store'},
+{id:'trocas-devolucoes',name:'Trocas e devoluções',category:'Operação',provider:'Linx Commerce',summary:'Gestão das solicitações de troca e devolução de pedidos.',features:['Ativação do recurso','Gestão de solicitações','Integração externa quando aplicável'],kind:'activation',icon:'orders',route:'Trocas e devoluções'},
+{id:'planos-assinaturas',name:'Planos e Assinaturas',category:'Experiência e conversão',provider:'Linx Commerce',summary:'Gestão de planos e assinaturas com condições de recorrência.',features:['Gestão de planos','Gestão de assinaturas'],kind:'contract',icon:'repeat',route:'Gestão de Planos'},
+{id:'marketplace-in',name:'Marketplace IN',category:'Marketplaces',provider:'Linx Commerce',summary:'Operação de marketplace com sellers, produtos e pedidos.',features:['Gestão de sellers','Moderação de produtos','Operação de pedidos'],kind:'contract',icon:'store',route:'Marketplaces'},
+{id:'appmax',name:'Appmax',category:'Pagamentos',provider:'Appmax',summary:'Integração de pagamentos e recursos conforme contratação.',features:['Configuração de integração','Recuperação de vendas','Split conforme integração'],kind:'contract',icon:'card'},
+{id:'adyen',name:'Adyen',category:'Pagamentos',provider:'Adyen',summary:'Integração de processamento de pagamentos.',features:['Configuração do provedor','Experiência de pagamento'],kind:'contract',icon:'card'},
+{id:'braspag',name:'Braspag',category:'Pagamentos',provider:'Braspag',summary:'Integração de pagamento e recursos de autenticação conforme configuração.',features:['Configuração de integração','3DS conforme suporte'],kind:'contract',icon:'card'},
+{id:'linx-promo',name:'Linx Promo',category:'Marketing',provider:'TOTVS / Linx',summary:'Integração com motor de promoções para aplicação de benefícios.',features:['Mapeamento de meios de pagamento','Promoções por meio, bandeira e BIN'],kind:'contract',icon:'tag'}
+);
 const SOLUTIONS_DEMO_KEY='newadminlc-solutions-demo-v1';
 const PAYMENT_CONFIG_KEY='newadminlc-payment-config-demo-v1';
 const solutionInitial={'smartfinder':{status:'active',configured:true},'commerce-studio':{status:'active',configured:true},'clearsale':{status:'active',configured:false},'gestao-compras':{status:'inactive',configured:false},'totvs-pay':{status:'requested',configured:false}};
@@ -3603,7 +3630,7 @@ function solutionSave(){try{localStorage.setItem(SOLUTIONS_DEMO_KEY,JSON.stringi
 function solutionStatus(id){return solutionState[id]?.status||'available'}
 function solutionStatusLabel(status){return ({active:'Ativa',inactive:'Inativa',requested:'Solicitação',available:'Disponível'})[status]||'Disponível'}
 function solutionCategoryOptions(list=solutionCatalog){return ['Todas',...new Set(list.map(x=>x.category))]}
-function solutionIsNative(x){return x.provider==='Linx Commerce'}
+function solutionIsNative(x){return x.provider==='Linx Commerce'||x.id==='omniplace'}
 function solutionCatalogFor(page){return solutionCatalog.filter(x=>page==='Soluções Nativas'||page==='Central de Soluções'?solutionIsNative(x):page==='Soluções Externas'?!solutionIsNative(x):true)}
 function solutionCard(x){
  const state=solutionStatus(x.id),managed=state!=='available',label=managed?'Gerenciar':'Conhecer solução';
@@ -4076,7 +4103,7 @@ const FREIGHT_DEFAULTS={channel:'Loja virtual',originCep:'01001000',originUf:'SP
 const freightDraft={...FREIGHT_DEFAULTS};
 function freightDeliveryOptions(channel=freightDraft.channel){
  const configured=registerRows('Meios de entrega').filter(item=>item.status==='Ativo'&&item.name);
- if(configured.length)return configured.filter(item=>simulationChannelMatches(item.channel,channel)).map(item=>({id:String(item.internalId||item.code||item.name),name:item.name,type:item.type||'Transportadora',source:'cadastro'}));
+ if(registerRows('Meios de entrega').length)return configured.filter(item=>simulationChannelMatches(item.channel,channel)).map(item=>({id:String(item.internalId||item.code||item.name),name:item.name,type:item.type||'Transportadora',source:'cadastro'}));
  // Meios já apresentados no detalhamento de pedidos: referência quando nenhum meio ativo foi cadastrado.
  return [...new Set(Object.values(mockShipping).map(item=>item.method).filter(Boolean))].map(name=>({id:'example:'+name,name,type:'Entrega',source:'referência'}));
 }
@@ -4145,8 +4172,29 @@ function simulationChannelSelect(id,current){
 }
 
 let checkoutSim={scenario:'local',channel:'',customer:'',delivery:'',cep:'',coupon:'',provider:'totvs-pay',method:'credit',brand:'',installments:'1',items:[]};
+function simulationContract(channel,customerId=''){
+ const customer=registerRows('Clientes').find(x=>String(x.id)===String(customerId));
+ const channelRow=registerRows('Lojas e canais').find(x=>x.name===channel||x.code===channel);
+ const norm=x=>String(x??'').trim().toLocaleLowerCase('pt-BR');
+ const group=norm(customer?.group||customer?.customerGroup);
+ const groups=registerRows('Grupos econômicos').filter(x=>x.status==='Ativo'&&group&&[x.name,x.code].some(y=>norm(y)===group));
+ const active=registerRows('Contratos').filter(x=>x.status==='Ativo'&&simulationChannelMatches(x.channel,channel));
+ const byRef=ref=>ref?active.find(x=>[x.code,x.name].some(y=>norm(y)===norm(ref))):null;
+ const direct=groups.map(x=>byRef(x.contract)).filter(Boolean);
+ const groupMatches=active.filter(x=>x.scope==='Grupo econômico'&&group&&norm(x.origin)===group);
+ const explicit=byRef(channelRow?.contract);
+ const channelMatches=active.filter(x=>x.scope!=='Grupo econômico'&&x.channel&&simulationChannelMatches(x.channel,channel));
+ const matches=direct.length?direct:groupMatches.length?groupMatches:explicit?[explicit]:channelMatches;
+ return {rule:matches.length===1?matches[0]:channelRow,contract:matches.length===1?matches[0]:null,ambiguous:matches.length>1,source:matches.length===1?'Contrato: '+matches[0].name:matches.length>1?'Mais de um contrato aplicável':channelRow?'Configuração do canal':'Nenhum vínculo cadastrado'};
+}
+function simulationRuleAllows(rule,mode,field,values){
+ if(!rule||rule[mode]==='Todas ativas')return true;
+ const allowed=String(rule[field]??'').split(/[,;\n]+/).map(x=>x.trim().toLocaleLowerCase('pt-BR')).filter(Boolean);
+ if(!allowed.length)return rule[mode]!=='Seleção explícita';
+ return values.some(v=>allowed.includes(String(v??'').trim().toLocaleLowerCase('pt-BR')));
+}
 function checkoutConfig(){return checkoutSim.scenario==='local'?paymentConfigData(checkoutSim.provider):{...defaultPaymentSettings(),providerStatus:'active',allowedChannels:'all',methods:{credit:true,pix:true,boleto:true,debit:true},cardBrands:{visa:true,mastercard:true,elo:true},installments:6,minInstallment:20};}
-function checkoutDeliveryOptions(){return checkoutSim.scenario==='local'?freightDeliveryOptions(checkoutSim.channel):[{id:'demo-standard',name:'Transportadora padrão (exemplo)',type:'Entrega padrão',price:19.90},{id:'demo-express',name:'Transportadora expressa (exemplo)',type:'Entrega expressa',price:34.90}];}
+function checkoutDeliveryOptions(){return checkoutSim.scenario==='local'?freightDeliveryOptions(checkoutSim.channel).filter(x=>simulationRuleAllows(simulationContract(checkoutSim.channel,checkoutSim.customer).rule,'deliveryMode','deliveryMethods',[x.id,x.name,x.type])):[{id:'demo-standard',name:'Transportadora padrão (exemplo)',type:'Entrega padrão',price:19.90},{id:'demo-express',name:'Transportadora expressa (exemplo)',type:'Entrega expressa',price:34.90}];}
 function checkoutProducts(){return registerRows('Produtos e SKUs').filter(p=>p.sku&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&p.status!=='Inativo')}
 function checkoutSubtotal(){return checkoutSim.items.reduce((sum,item)=>sum+Math.round(item.price*100)*item.qty,0)/100}
 function checkoutFreight(){const d=checkoutDeliveryOptions().find(x=>x.id===checkoutSim.delivery);if(!d)return null;if(checkoutSim.scenario!=='local')return d.price;const row=registerRows('Meios de entrega').find(x=>String(x.internalId||x.code||x.name)===d.id);const raw=row?.fixedPrice??row?.freightValue??row?.price;return raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null}
@@ -4160,7 +4208,7 @@ function renderPaymentSimulator(){
  const cart='<div class="domain-table"><table><thead><tr><th>Produto</th><th>SKU</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th><th></th></tr></thead><tbody>'+d.items.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.sku)+'</td><td><input aria-label="Quantidade de '+esc(x.name)+'" data-ps-qty="'+i+'" type="number" min="1" max="9999" step="1" value="'+x.qty+'" style="width:80px"></td><td>'+fmtMoney(x.price)+'</td><td>'+fmtMoney(x.qty*x.price)+'</td><td><button type="button" class="icon-button" data-ps-remove="'+i+'">Remover</button></td></tr>').join('')+'</tbody></table></div>';
  return '<p class="hint">Reproduza o checkout sem criar pedidos ou cobranças.</p><section class="panel simulation-card"><div class="simulation-section-heading"><h3>1. Canal e cliente</h3></div><div class="simulation-grid">'+
  simulationChannelSelect('ps-channel',d.channel)+select('customer','Cliente',[['','Selecione um cliente'],['guest','Visitante / compra sem cadastro'],...customers.map(x=>[x.id,x.name+' · '+x.id])],d.customer)+
- '</div><div class="simulation-section-heading"><h3>2. Carrinho</h3></div><div class="simulation-grid">'+field('search','Pesquisar produto por nome ou SKU','search','','placeholder="Digite nome ou SKU" autocomplete="off"')+field('addqty','Quantidade','number','1','min="1" max="9999" step="1"')+'</div><div id="ps-search-results" aria-live="polite"></div>'+
+ '</div><p class="hint">'+esc(simulationContract(d.channel,d.customer).source)+'</p><div class="simulation-section-heading"><h3>2. Carrinho</h3></div><div class="simulation-grid">'+field('search','Pesquisar produto por nome ou SKU','search','','placeholder="Digite nome ou SKU" autocomplete="off"')+field('addqty','Quantidade','number','1','min="1" max="9999" step="1"')+'</div><div id="ps-search-results" aria-live="polite"></div>'+
  (d.items.length?cart:'<p class="hint">Nenhum produto adicionado.</p>')+'<p>Subtotal dos produtos: <strong>'+fmtMoney(checkoutSubtotal())+'</strong></p>'+
  '<div class="simulation-section-heading"><h3>3. Entrega</h3></div><div class="simulation-grid">'+field('cep','CEP de destino','text',d.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000"')+select('delivery','Transportadora / meio de entrega',[['','Selecione o meio de entrega'],...delivery.map(x=>[x.id,x.name+' · '+x.type])],d.delivery)+'</div><p class="hint">'+(checkoutFreight()===null?'Valor de frete não cotado. Depende da tabela ou API do meio selecionado.':'Frete cadastrado: '+fmtMoney(checkoutFreight()))+'</p>'+
  '<div class="simulation-section-heading"><h3>4. Promoções e cupom</h3></div><div class="simulation-grid">'+field('coupon','Código do cupom (opcional)','text',d.coupon)+'</div><div id="ps-promotions" aria-live="polite"></div>'+
@@ -4168,6 +4216,7 @@ function renderPaymentSimulator(){
  select('provider','Provedor',paymentConfigProviders.map(id=>[id,solutionCatalog.find(x=>x.id===id)?.name||id]),d.provider)+
  select('method','Forma de pagamento',[['credit','Cartão de crédito'],['pix','Pix'],['boleto','Boleto'],['debit','Cartão de débito']],d.method)+
  (d.method==='credit'||d.method==='debit'?select('brand','Bandeira',[['','Selecione'],['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['diners','Diners'],['discover','Discover'],['jcb','JCB']],d.brand):'')+
+ (d.method==='credit'||d.method==='debit'?field('bin','BIN do cartão (opcional)','text',d.bin||'','inputmode="numeric" maxlength="8" placeholder="6 a 8 dígitos"'):'')+
  (d.method==='credit'?field('installments','Parcelas','number',d.installments,'min="1" max="'+Math.max(1,Number(checkoutConfig().installments)||1)+'" step="1"'):'')+
  '</div><div class="simulation-actions"><button class="primary" type="button" id="ps-run">Simular checkout</button><button type="button" id="ps-reset">Limpar</button></div><div id="ps-result" aria-live="polite"></div></section>';
 }
@@ -4181,6 +4230,10 @@ function checkoutPromotionPreview(){
   let today;try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:p.timezone||'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const date=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=date.year+'-'+date.month+'-'+date.day}catch(e){}
   if(!['ativo','ativa'].includes(norm(p.status))||!p.start||!p.end||!today||today<p.start||today>p.end)continue;
   if(!simulationChannelMatches(p.channel,d.channel))fail.push('Canal diferente');
+  const methodLabels={credit:'Cartão de crédito',debit:'Cartão de débito',pix:'Pix',boleto:'Boleto'};
+  if(tokens(p.eligiblePayment).length&&!tokens(p.eligiblePayment).some(x=>[norm(d.method),norm(methodLabels[d.method]),norm(solutionCatalog.find(v=>v.id===d.provider)?.name)].includes(x)))fail.push('Meio de pagamento diferente');
+  if(tokens(p.eligibleBrand).length&&!d.brand)pending.push('Selecione a bandeira');else if(tokens(p.eligibleBrand).length&&!tokens(p.eligibleBrand).includes(norm(d.brand)))fail.push('Bandeira diferente');
+  if(tokens(p.eligibleBin).length&&!d.bin)pending.push('Informe o BIN');else if(tokens(p.eligibleBin).length&&!tokens(p.eligibleBin).some(x=>String(d.bin).startsWith(x)))fail.push('BIN diferente');
   if(!d.items.length)pending.push('Adicione produtos');
   else if(subtotal<Number(p.minSubtotal||0))fail.push('Subtotal abaixo do mínimo');
   if(p.kind==='Vale')pending.push('Validação de saldo necessária');
@@ -4206,13 +4259,14 @@ function checkoutPromotionPreview(){
 function bindPaymentSimulator(target,page){
  if(page!=='Simulador de pagamento')return;
  const get=k=>target.querySelector('#ps-'+k),val=k=>(get(k)?.value||'').trim(),result=get('result'),d=checkoutSim;
- const read=()=>{for(const k of ['channel','customer','delivery','cep','coupon','provider','method','brand','installments'])d[k]=get(k)?val(k):k==='installments'?'1':''};
+ const read=()=>{for(const k of ['channel','customer','delivery','cep','coupon','provider','method','brand','bin','installments'])d[k]=get(k)?val(k):k==='installments'?'1':''};
  const refresh=()=>{const p=checkoutPromotionPreview();get('promotions').innerHTML=(p.checks.length?demoTable(['Promoção vigente','Resultado','Motivo'],p.checks):'<p class="hint">Nenhuma promoção ou cupom ativo dentro da vigência no cadastro local.</p>')+'<p>Descontos estimados: '+fmtMoney(p.discount)+'</p>';result.innerHTML=''};
  const sync=()=>{read();refresh()};
- get('method').addEventListener('change',()=>{read();d.brand='';d.installments='1';renderActiveModule(page)});
+ get('method').addEventListener('change',()=>{read();d.brand='';d.bin='';d.installments='1';renderActiveModule(page)});
  get('provider').addEventListener('change',()=>{read();d.installments='1';renderActiveModule(page)});
  get('channel').addEventListener('change',()=>{read();d.delivery='';renderActiveModule(page)});
- for(const k of ['customer','delivery','cep','coupon','brand','installments'])get(k)?.addEventListener('change',sync);
+ get('customer').addEventListener('change',()=>{read();d.delivery='';renderActiveModule(page)});
+ for(const k of ['delivery','cep','coupon','brand','bin','installments'])get(k)?.addEventListener('change',sync);
  get('coupon').addEventListener('input',()=>{read();refresh()});
 
  const search=get('search'),searchResults=get('search-results');
@@ -4228,6 +4282,13 @@ function bindPaymentSimulator(target,page){
   read();const p=checkoutPromotionPreview(),n=Number(d.installments),c=checkoutConfig(),reasons=[];
   if(!simulationChannels().some(x=>x.name===d.channel)||!d.customer||!d.items.length||!d.delivery||!/^\d{5}-?\d{3}$/.test(d.cep)||!Number.isInteger(n)||n<1){result.innerHTML='<p class="sim-error" role="alert">Selecione canal, cliente, produtos, meio de entrega, CEP válido e condições de pagamento.</p>';return}
   if(p.freight===null)reasons.push('Frete não cotado: total e parcelas são parciais.');
+  const commercial=simulationContract(d.channel,d.customer),rule=commercial.rule,methodLabel=({credit:'Cartão de crédito',debit:'Cartão de débito',pix:'Pix',boleto:'Boleto'})[d.method];
+  if(commercial.ambiguous)reasons.push('Mais de um contrato aplicável; confirme a precedência.');
+  if(!simulationRuleAllows(rule,'paymentMode','paymentMethods',[d.provider,solutionCatalog.find(x=>x.id===d.provider)?.name,d.method,methodLabel]))reasons.push('Meio de pagamento não permitido pelo contrato ou canal.');
+  if(Number(rule?.orderMin)>p.subtotal)reasons.push('Subtotal abaixo do mínimo contratual.');
+  if(Number(rule?.orderMax)>0&&p.subtotal>Number(rule.orderMax))reasons.push('Subtotal acima do máximo contratual.');
+  if(Number(rule?.quantityLimit)>0&&d.items.reduce((n,x)=>n+x.qty,0)>Number(rule.quantityLimit))reasons.push('Quantidade acima do limite contratual.');
+  if(d.bin&&!/^\d{6,8}$/.test(d.bin))reasons.push('BIN inválido: informe somente 6 a 8 dígitos.');
   if(c.providerStatus!=='active')reasons.push('Provedor inativo.');
   if(!c.methods[d.method])reasons.push('Forma de pagamento não habilitada.');
   if(!simulationChannelMatches(({store:'Loja virtual',b2b:'B2B',all:'all'})[c.allowedChannels]||c.allowedChannels,d.channel))reasons.push('Canal não permitido pelo provedor.');
