@@ -1235,6 +1235,15 @@ body.dark-mode #appShell .workspace {--line:#304756}
 #appShell .workspace .solution-card h3 {font-weight:500}
 #appShell .workspace .solution-card p {line-height:1.55}
 
+
+.solution-confirm-overlay{position:fixed;inset:0;z-index:150;background:#00223366;display:grid;place-items:center;padding:20px}
+.solution-confirm-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:28px;width:min(460px,100%);box-shadow:0 12px 40px #00223325}
+.solution-confirm-dialog h2{font-size:21px;font-weight:500;margin:12px 0}
+.solution-confirm-dialog p{line-height:1.55;color:var(--muted)}
+.solution-confirm-check{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#e1f5ed;color:#15805b}
+.solution-confirm-dialog .solution-detail-actions{justify-content:flex-end;margin-top:18px}
+.solution-doc-link{color:#08788e;font-size:13px;text-decoration:none}
+.dark-mode .solution-doc-link{color:#75c9dc}
 </style>
 <!-- Estilos independentes da tela de login: evita regressões dos módulos. -->
 <style id="login-isolated-styles">
@@ -3594,7 +3603,7 @@ function renderDiscoveryScreen(page){
 /* Central de Soluções: catálogo e estados exclusivamente locais para exploração UX. */
 const solutionCatalog=[
 {id:'totvs-pay',name:'TOTVS Pay',category:'Pagamentos',provider:'TOTVS',summary:'Meios de pagamento e serviços financeiros para a operação de e-commerce.',features:['Cartão de crédito e demais meios conforme contratação e disponibilidade','Configuração de credenciais e ambientes','Acompanhamento de integração e homologação'],kind:'contract',icon:'card'},
-{id:'pagarme',name:'Pagar.me',category:'Pagamentos',provider:'Pagar.me',summary:'Processamento de pagamentos com recursos que dependem do contrato e da integração.',features:['Cartões, Pix e boleto conforme habilitação','Configuração de provedor','Acompanhamento de transações'],kind:'contract',icon:'card'},
+{id:'pagarme',name:'Pagar.me HUB',category:'Pagamentos',provider:'Pagar.me',summary:'Processamento de pagamentos com recursos que dependem do contrato e da integração.',features:['Cartões, Pix e boleto conforme habilitação','Configuração de provedor','Acompanhamento de transações'],kind:'contract',icon:'card'},
 {id:'pagbank',name:'PagBank',category:'Pagamentos',provider:'PagBank',summary:'Alternativa de processamento de pagamentos para lojas integradas.',features:['Meios e condições sujeitos à homologação','Credenciais por ambiente','Operação financeira integrada'],kind:'contract',icon:'card'},
 {id:'clearsale',name:'ClearSale',category:'Antifraude',provider:'ClearSale',summary:'Análise de risco e apoio à prevenção de fraudes em pedidos.',features:['Análise antifraude','Integração de pedidos','Configuração de credenciais e regras aplicáveis'],kind:'contract',icon:'shield'},
 {id:'intelipost',name:'Intelipost',category:'Entrega e logística',provider:'Intelipost',summary:'Integração logística para cotações e gestão de entregas.',features:['Cotações de frete','Serviços de entrega','Configuração de integração'],kind:'contract',icon:'truck'},
@@ -3632,10 +3641,11 @@ function solutionStatusLabel(status){return ({active:'Ativa',inactive:'Inativa',
 function solutionCategoryOptions(list=solutionCatalog){return ['Todas',...new Set(list.map(x=>x.category))]}
 function solutionIsNative(x){return x.provider==='Linx Commerce'||x.id==='omniplace'}
 function solutionCatalogFor(page){return solutionCatalog.filter(x=>page==='Soluções Nativas'||page==='Central de Soluções'?solutionIsNative(x):page==='Soluções Externas'?!solutionIsNative(x):true)}
+function solutionNeedsContract(x){return x.kind==='contract'&&x.category!=='Pagamentos'}
 function solutionCard(x){
- const state=solutionStatus(x.id),managed=state!=='available',label=managed?'Gerenciar':'Conhecer solução';
+ const state=solutionStatus(x.id),managed=state!=='available',label='Conhecer solução';
  return '<article class="solution-card"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h3>'+esc(x.name)+'</h3><small>'+esc(x.provider)+'</small></div></div>'+
- '<div class="solution-badges"><span class="solution-tag">'+esc(x.category)+'</span><span class="solution-tag">'+(x.kind==='contract'?'Contratação sob consulta':'Ativação sob consulta')+'</span>'+(managed?'<span class="solution-tag">'+esc(solutionStatusLabel(state))+'</span>':'')+'</div>'+
+ '<div class="solution-badges"><span class="solution-tag">'+esc(x.category)+'</span><span class="solution-tag">'+(solutionNeedsContract(x)?'Contratação':'Ativação')+'</span>'+(managed?'<span class="solution-tag">'+esc(solutionStatusLabel(state))+'</span>':'')+'</div>'+
  '<p>'+esc(x.summary)+'</p><div class="solution-card-foot"><small>'+esc(managed?'Disponível em Minhas Soluções':'Conheça os requisitos e próximos passos')+'</small><button class="solution-action" data-solution-open="'+esc(x.id)+'">'+label+'</button></div></article>';
 }
 function solutionHero(my,page=vnextPage){
@@ -3658,7 +3668,7 @@ function renderMySolutions(){
  '<p class="solution-demo-warning">Estados salvos somente neste navegador. Não refletem contratos, provisionamento ou configurações reais da sua loja.</p>';
 }
 /* Experiência de configuração de pagamentos, exclusivamente visual. Nenhuma chave é persistida. */
-const paymentConfigProviders=['totvs-pay','pagarme','pagbank'];
+const paymentConfigProviders=['totvs-pay','pagarme','pagbank','appmax','adyen','braspag'];
 const defaultPaymentSettings=()=>({displayName:'',providerStatus:'inactive',restrictionMode:'none',allowedChannels:'all',wallets:{apple:false,google:false,paypal:false},cardBrands:{visa:false,mastercard:false,elo:false,amex:false,hipercard:false,diners:false,discover:false,jcb:false},contingencyMode:'disabled',promotionsEnabled:false,environment:'sandbox',accountStatus:'pending',accountAlias:'',methods:{credit:true,pix:false,boleto:false,debit:false},pixExpiry:'30',pixInstructions:'',boletoDueDays:'3',boletoInstructions:'',refundMode:'manual',installments:6,minInstallment:'20',capture:'automatic',descriptor:'',statement:'',webhookEnabled:false,webhookEvents:{authorized:true,captured:true,refunded:true,failed:true},retryMode:'controlled',timeout:'30',orderPrefix:'LC',antiFraudMode:'not-configured',threeDSMode:'not-configured',splitMode:'disabled',settlementMode:'provider',reconcileFrequency:'daily',notifyEmail:'',updatedAt:null});
 let paymentConfigStore=(()=>{try{const raw=JSON.parse(localStorage.getItem(PAYMENT_CONFIG_KEY));return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}}catch(e){return {}}})();
 function paymentConfigData(id){return {...defaultPaymentSettings(),...(paymentConfigStore[id]||{}),methods:{...defaultPaymentSettings().methods,...(paymentConfigStore[id]?.methods||{})},wallets:{...defaultPaymentSettings().wallets,...(paymentConfigStore[id]?.wallets||{})},cardBrands:{...defaultPaymentSettings().cardBrands,...(paymentConfigStore[id]?.cardBrands||{})},webhookEvents:{...defaultPaymentSettings().webhookEvents,...(paymentConfigStore[id]?.webhookEvents||{})}}}
@@ -3674,7 +3684,7 @@ function paymentConfigCheck(key,label,checked,description){
 }
 function renderPaymentConfig(){
  const id=paymentConfigProvider,x=solutionCatalog.find(s=>s.id===id),c=paymentConfigData(id),state=solutionStatus(id),configured=!!solutionState[id]?.configured;
- const tabs=[['overview','Dados gerais'],['credentials','Integração'],['methods','Formas de pagamento'],['risk','Regras e segurança'],['reconciliation','Conciliação']];
+ const tabs=[['overview','Dados gerais'],['restrictions','Restrições'],['credentials','Integração'],['methods','Formas de pagamento'],['risk','Regras e segurança'],['reconciliation','Conciliação']];
  const linkTab=k=>{const i=tabs.findIndex(t=>t[0]===k),current=tabs.findIndex(t=>t[0]===paymentConfigTab);return '<button type="button" class="'+(paymentConfigTab===k?'active':'')+' '+(i<current?'visited':'')+'" data-pay-tab="'+k+'" aria-current="'+(paymentConfigTab===k?'step':'false')+'"><span class="admin-step-number">'+(i+1)+'</span><span class="admin-step-title">'+esc(tabs[i][1])+'</span></button>'};
  const notice='<div class="pay-config-notice">As credenciais são gerenciadas em ambiente seguro. Para ativação, conclua as etapas de credenciamento e configuração.</div>';
  const renderSection=(sectionKey)=>{
@@ -3693,7 +3703,7 @@ function renderPaymentConfig(){
  }else if(paymentConfigTab==='restrictions'){
   content='<section class="solution-detail"><h3>Restrições</h3><div class="pay-config-fields">'+
   paymentConfigField('restrictionMode','Aplicação de restrições','select',c.restrictionMode,[['none','Sem restrições adicionais'],['configured','Com regras específicas']],'')+
-  paymentConfigField('allowedChannels','Canais','select',c.allowedChannels,[['all','Todos os canais'],['store','Loja virtual'],['b2b','B2B']],'')+
+  paymentConfigField('allowedChannels','Canais','select',c.allowedChannels,[['all','Todos os canais'],['store','Loja virtual'],['b2b','B2B']],'')+paymentConfigField('allowedProducts','Produtos permitidos (SKUs)','text',c.allowedProducts||'',[],'')+paymentConfigField('excludedProducts','Produtos não permitidos (SKUs)','text',c.excludedProducts||'',[],'')+paymentConfigField('installmentProductList','Limitação de parcelas por lista de produtos','text',c.installmentProductList||'',[],'')+paymentConfigCheck('advancedInstallments','Condições avançadas de parcelamento',!!c.advancedInstallments,'')+
   '</div></section>';
  }else if(paymentConfigTab==='wallets'){
   content='<section class="solution-detail"><h3>Carteiras digitais</h3><p class="hint">A disponibilidade depende do contrato e dos recursos suportados por cada provedor.</p>'+
@@ -3723,7 +3733,7 @@ function renderPaymentConfig(){
   '<label class="pay-config-field"><span>Documentação e KYC</span><input type="text" value="" readonly placeholder="Etapa externa / não integrada"><small>Envio e análise de documentos não ocorrem nesta interface</small></label>'+
   '</div><div class="pay-config-notice">A aprovação da conta depende da validação do provedor.</div></section>';
  }else if(paymentConfigTab==='credentials'){
-  content='<section class="solution-detail"><h3>Ambiente e credenciais de integração</h3><div class="pay-config-fields">'+
+  content=id==='pagarme'||id==='appmax'?'<section class="solution-detail"><h3>Integração com '+esc(x.name)+'</h3><div class="pay-config-fields">'+paymentConfigField('environment','Modo de integração','select',c.environment,[['production','Produção'],['sandbox','Teste (Sandbox)']],'')+paymentConfigField('descriptor','Descritivo da fatura','text',c.descriptor,[],'')+(id==='pagarme'?paymentConfigField('threeDSMode','Autenticação 3DS','select',c.threeDSMode,[['not-configured','Desativada'],['optional','Habilitada']],'')+paymentConfigCheck('fraudAnalysis','Ativar análise de fraude',!!c.fraudAnalysis,'')+paymentConfigField('capture','Captura','select',c.capture,[['automatic','Automática'],['manual','Manual']],'')+paymentConfigCheck('twoCards','Ativar pagamento com dois cartões',!!c.twoCards,'')+paymentConfigCheck('tokenization','Ativar tokenizador de cartão de crédito',!!c.tokenization,'')+paymentConfigField('pixExpiry','Tempo para expiração do Pix (minutos)','number',c.pixExpiry,[],''):'')+'</div><p class="hint">A conexão depende da autorização no painel do provedor.</p></section>':'<section class="solution-detail"><h3>Ambiente e credenciais de integração</h3><div class="pay-config-fields">'+
   paymentConfigField('environment','Ambiente','select',c.environment,[['sandbox','Homologação / Sandbox'],['production','Produção']],'Cada ambiente deve ter credenciais e permissões próprias')+
   '<label class="pay-config-field"><span>Identificador de conta (Merchant ID)</span><input type="text" value="" autocomplete="off" data-pay-secret placeholder="Sem credenciais preenchidas"><small>Identificador fornecido pelo provedor após credenciamento</small></label>'+
   '<label class="pay-config-field"><span>Client ID / usuário da API</span><input type="text" value="" autocomplete="off" data-pay-secret placeholder="Não preenchido"><small>Informe somente pelo fluxo seguro de credenciais</small></label>'+
@@ -3809,21 +3819,21 @@ function renderPaymentConfig(){
  }
   return content;
  };
- const sections={"overview":["overview","account","restrictions"],"credentials":["credentials","webhooks"],"methods":["methods","rules","pix-boleto","wallets"],"risk":["risk","split","contingency","promotions"],"reconciliation":["reconciliation"]};
- let content=sections[paymentConfigTab].map(key=>renderSection(key)).join('');
+ const sections={"overview":["overview"],"restrictions":["restrictions"],"credentials":["credentials"],"methods":["methods","rules","pix-boleto","wallets"],"risk":["risk","split","contingency","promotions"],"reconciliation":["reconciliation"]};
+ let content=(sections[paymentConfigTab]||sections.overview).map(key=>renderSection(key)).join('');
 
  return '<button class="detail-back" data-pay-back>← Voltar à solução</button><div class="solution-hero"><div><div class="solution-hero-tag">Central de Soluções / Pagamentos</div><h2>Configurar '+esc(x.name)+'</h2><p>Credenciamento, integração, habilitação e acompanhamento em uma única jornada.</p></div><span class="solution-tag">Configuração da solução</span></div>'+
  '<div class="pay-config-tabs admin-stepper" role="navigation" aria-label="Etapas de configuração">'+tabs.map(t=>linkTab(t[0])).join('')+'</div>'+content+
  (true?'<div class="pay-config-footer"><small>Configurações salvas neste navegador.</small><button class="solution-action" data-pay-save>Salvar configurações</button></div>':'')+
  '<div class="pay-config-footer admin-step-actions"><button class="solution-action secondary" data-pay-previous '+(paymentConfigTab===tabs[0][0]?'disabled':'')+'>Voltar</button><span class="admin-step-position">Etapa '+(tabs.findIndex(t=>t[0]===paymentConfigTab)+1)+' de '+tabs.length+'</span><button class="solution-action" data-pay-next '+(paymentConfigTab===tabs[tabs.length-1][0]?'hidden':'')+'>Continuar</button></div>';
 }
-function payConfigureStart(id){paymentConfigProvider=id;paymentConfigTab='overview';solutionSelected=id;renderActiveModule(vnextPage);routeUpdate()}
+function payConfigureStart(id){if(solutionStatus(id)!=='active'){toast('Ative a solução na Central de Soluções antes de configurar.');return}paymentConfigProvider=id;paymentConfigTab='overview';solutionSelected=id;renderActiveModule(vnextPage);routeUpdate()}
 function bindPaymentConfig(target,page){
  if(!['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções','Meios de pagamento'].includes(page))return;
  target.querySelectorAll('[data-pay-open]').forEach(b=>b.addEventListener('click',()=>payConfigureStart(b.dataset.payOpen)));
  target.querySelectorAll('[data-solution-nav]').forEach(b=>{if(page==='Meios de pagamento')b.addEventListener('click',()=>navigate(b.dataset.solutionNav))});
  target.querySelector('[data-pay-back]')?.addEventListener('click',()=>{paymentConfigProvider=null;if(page==='Meios de pagamento')solutionSelected=null;renderActiveModule(page);routeUpdate()});
- const paymentTabs=['overview','credentials','methods','risk','reconciliation'];
+ const paymentTabs=['overview','restrictions','credentials','methods','risk','reconciliation'];
  const movePayment=(direction)=>{const index=paymentTabs.indexOf(paymentConfigTab),next=paymentTabs[index+direction];if(!next)return;persistPaymentSettings(true);paymentConfigTab=next;renderActiveModule(page);routeUpdate()};
  target.querySelectorAll('[data-pay-tab]').forEach(b=>b.addEventListener('click',()=>{persistPaymentSettings(true);paymentConfigTab=b.dataset.payTab;renderActiveModule(page);routeUpdate()}));
  target.querySelector('[data-pay-previous]')?.addEventListener('click',()=>movePayment(-1));
@@ -3836,7 +3846,7 @@ function bindPaymentConfig(target,page){
   if(!fields.length)return;
   const id=paymentConfigProvider,c=paymentConfigData(id);
   target.querySelectorAll('[data-pay-setting]').forEach(el=>{const key=el.dataset.paySetting;if(['displayName','accountAlias','descriptor','orderPrefix','pixInstructions','boletoInstructions','notifyEmail'].includes(key))c[key]=el.value.slice(0,80);else if(['installments','minInstallment','timeout','pixExpiry','boletoDueDays'].includes(key))c[key]=String(Math.max(1,Math.min(999,Number(el.value)||1)));else c[key]=el.value});
-  target.querySelectorAll('[data-pay-flag]').forEach(el=>{const key=el.dataset.payFlag;if(['credit','pix','boleto','debit'].includes(key))c.methods[key]=el.checked;else if(['apple','google','paypal'].includes(key))c.wallets[key]=el.checked;else if(['authorized','captured','refunded','failed'].includes(key))c.webhookEvents[key]=el.checked;else if(['webhookEnabled','promotionsEnabled'].includes(key))c[key]=el.checked});
+  target.querySelectorAll('[data-pay-flag]').forEach(el=>{const key=el.dataset.payFlag;if(['credit','pix','boleto','debit'].includes(key))c.methods[key]=el.checked;else if(['apple','google','paypal'].includes(key))c.wallets[key]=el.checked;else if(['authorized','captured','refunded','failed'].includes(key))c.webhookEvents[key]=el.checked;else if(['webhookEnabled','promotionsEnabled','advancedInstallments','twoCards','tokenization','fraudAnalysis'].includes(key))c[key]=el.checked});
   target.querySelectorAll('[data-pay-brand]').forEach(el=>{if(Object.prototype.hasOwnProperty.call(c.cardBrands,el.dataset.payBrand))c.cardBrands[el.dataset.payBrand]=el.checked});
   c.updatedAt=new Date().toISOString();paymentConfigSave(id,c);
   if(!silent){toast('Configurações salvas localmente.');renderActiveModule(page)}
@@ -3844,41 +3854,56 @@ function bindPaymentConfig(target,page){
  target.querySelector('[data-pay-flag="credit"]')?.addEventListener('change',e=>{const group=target.querySelector('[data-pay-card-brands]');if(group)group.disabled=!e.target.checked});
  target.querySelector('[data-pay-save]')?.addEventListener('click',()=>persistPaymentSettings(false));
 }
-function renderPaymentProviderList(){return '<div class="solution-hero"><div><div class="solution-hero-tag">Configurações / Financeiro</div><h2>Meios de pagamento</h2><p>Gerencie provedores, consulte credenciamento e explore as configurações de cada integração.</p></div><button data-solution-nav="Soluções Externas">Explorar soluções</button></div><div class="solution-grid">'+paymentConfigProviders.map(id=>{const x=solutionCatalog.find(x=>x.id===id),c=paymentConfigData(id);return '<article class="solution-card"><div class="solution-card-head"><div class="solution-icon">'+lcIcon("card")+'</div><div><h3>'+esc(x.name)+'</h3><small>'+esc(x.provider)+'</small></div></div><div class="solution-badges"><span class="solution-tag">'+esc(solutionStatusLabel(solutionStatus(id)))+'</span><span class="solution-tag">'+(c.environment==='sandbox'?'Homologação':'Produção (visualização)')+'</span></div><p>'+esc(x.summary)+'</p><div class="solution-card-foot"><small>Configuração</small><button class="solution-action" data-pay-open="'+esc(id)+'">Configurar</button></div></article>'}).join('')+'</div><p class="solution-demo-warning">A ativação depende de contrato, credenciamento e homologação.</p>'}
+function renderPaymentProviderList(){return '<div class="solution-hero"><div><div class="solution-hero-tag">Configurações / Financeiro</div><h2>Meios de pagamento</h2><p>Gerencie provedores, consulte credenciamento e explore as configurações de cada integração.</p></div><button data-solution-nav="Soluções Externas">Explorar soluções</button></div><div class="solution-grid">'+paymentConfigProviders.filter(id=>solutionStatus(id)==='active').map(id=>{const x=solutionCatalog.find(x=>x.id===id),c=paymentConfigData(id);return '<article class="solution-card"><div class="solution-card-head"><div class="solution-icon">'+lcIcon("card")+'</div><div><h3>'+esc(x.name)+'</h3><small>'+esc(x.provider)+'</small></div></div><div class="solution-badges"><span class="solution-tag">'+esc(solutionStatusLabel(solutionStatus(id)))+'</span><span class="solution-tag">'+(c.environment==='sandbox'?'Homologação':'Produção (visualização)')+'</span></div><p>'+esc(x.summary)+'</p><div class="solution-card-foot"><small>Configuração</small><button class="solution-action" data-pay-open="'+esc(id)+'">Configurar</button></div></article>'}).join('')+'</div><p class="solution-demo-warning">A ativação depende de contrato, credenciamento e homologação.</p>'}
+
+let solutionConfirmation=null;
+function solutionConfigure(id){
+ const x=solutionCatalog.find(v=>v.id===id);if(!x||solutionStatus(id)!=='active')return;
+ solutionConfirmation=null;
+ if(paymentConfigProviders.includes(id)){navigate('Meios de pagamento');payConfigureStart(id);return}
+ if(x.route&&routePages().includes(x.route)){navigate(x.route);return}
+ toast('Consulte os requisitos de configuração desta solução.');
+}
 function renderSolutionDetail(){
  const x=solutionCatalog.find(x=>x.id===solutionSelected);if(!x)return renderSolutionCenter();
- const st=solutionStatus(x.id),state=solutionState[x.id]||{},active=st==='active';
- return '<button class="detail-back" data-solution-back>← Voltar</button>'+
- '<section class="solution-detail"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h2 style="margin:0">'+esc(x.name)+'</h2><small>'+esc(x.provider)+' · '+esc(x.category)+'</small></div></div><p>'+esc(x.summary)+'</p><div class="solution-badges"><span class="solution-tag">'+esc(x.kind==='contract'?'Contratação sob consulta':'Ativação sob consulta')+'</span><span class="solution-tag">'+esc(solutionStatusLabel(st))+'</span></div></section>'+
- '<section class="solution-detail"><h3>O que a solução contempla</h3><ul>'+x.features.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul><h3>Condições e próximos passos</h3><p class="hint">Disponibilidade, elegibilidade, preços, habilitação, contrato e homologação devem ser confirmados. </p>'+
- '<div class="solution-detail-actions">'+
- (st==='available'&&!paymentConfigProviders.includes(x.id)&&!x.route?'<button class="solution-action" data-solution-action="request" data-solution-id="'+esc(x.id)+'">Solicitar contratação</button>':'')+
- (st==='requested'?'<button class="solution-action secondary" data-solution-action="cancel-request" data-solution-id="'+esc(x.id)+'">Cancelar solicitação</button>':'')+
- (paymentConfigProviders.includes(x.id)?'<button class="solution-action secondary" data-pay-open="'+esc(x.id)+'">'+'Configurar meio de pagamento'+'</button>':'')+
- (active?(!paymentConfigProviders.includes(x.id)?'<button class="solution-action secondary" data-solution-action="configure" data-solution-id="'+esc(x.id)+'">'+(state.configured?'Rever configuração':'Configurar')+'</button>':'')+'<button class="solution-action secondary" data-solution-action="disable" data-solution-id="'+esc(x.id)+'">Desativar</button>':'')+
- (st==='inactive'?'<button class="solution-action" data-solution-action="enable" data-solution-id="'+esc(x.id)+'">Reativar</button>':'')+
- '<button class="solution-action secondary" data-solution-nav="Minhas Soluções">Minhas Soluções</button></div></section>'+
- '';
+ const st=solutionStatus(x.id),active=st==='active',contract=solutionNeedsContract(x),payment=paymentConfigProviders.includes(x.id),configurable=payment||!!x.route;
+ const action=(name,label,cls='primary')=>'<button type="button" class="solution-action '+cls+'" data-solution-action="'+name+'" data-solution-id="'+esc(x.id)+'">'+label+'</button>';
+ const docs={pagarme:'https://share.linx.com.br/display/commerce/Configurando+Pagar.me+Hub',appmax:'https://share.linx.com.br/display/commerce/Configurando+-+Appmax',pagbank:'https://share.linx.com.br/display/commerce/Como+ativar+o+PagSeguro+v2'};
+ return '<button class="detail-back" data-solution-back>← Voltar ao catálogo</button>'+
+ '<section class="solution-detail solution-overview"><div class="solution-card-head"><div class="solution-icon">'+lcIcon(x.icon)+'</div><div><h2 style="margin:0">'+esc(x.name)+'</h2><small>'+esc(x.provider)+' · '+esc(x.category)+'</small></div></div><p>'+esc(x.summary)+'</p><p class="hint">'+esc(solutionStatusLabel(st))+(active&&payment&&!solutionState[x.id]?.configured?' · Parametrização pendente':'')+'</p>'+
+ '<div class="solution-detail-actions">'+(active?(configurable?action('configure','Configurar'):'')+action('disable','Desativar','secondary'):st==='requested'&&contract?action('cancel-request','Cancelar solicitação','secondary'):action(contract?'request':'activate',contract?'Solicitar contratação':'Ativar'))+'</div></section>'+
+ '<section class="solution-detail"><h3>Sobre a solução</h3><ul>'+x.features.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul><h3>Como começar</h3><p>'+(payment?'Ative a solução para liberar o cadastro do meio de pagamento. Configure a integração e as modalidades, confira os vínculos com os canais e só então habilite a operação.':contract?'Solicite a contratação. A disponibilidade depende das condições comerciais e da liberação da solução.':'Ative a solução e configure os recursos disponíveis conforme a operação da sua loja.')+'</p>'+(docs[x.id]?'<a class="solution-doc-link" href="'+docs[x.id]+'" target="_blank" rel="noopener noreferrer">Consultar documentação ↗</a>':'')+'</section>'+
+ (solutionConfirmation?.id===x.id?'<div class="solution-confirm-overlay" role="presentation"><section class="solution-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="solution-confirm-title"><div class="solution-confirm-check">'+lcIcon('shield')+'</div><h2 id="solution-confirm-title">'+(solutionConfirmation.type==='request'?'Solicitação registrada':'Solução ativada')+'</h2><p>'+(solutionConfirmation.type==='request'?'Acompanhe a solicitação em Minhas Soluções. A contratação depende de aprovação comercial.':payment?'As parametrizações do meio de pagamento estão liberadas. Conclua o cadastro antes de disponibilizá-lo no checkout.':'Você já pode acessar a solução em Minhas Soluções.')+'</p><button class="detail-back" data-solution-confirm-my>Confira em Minhas Soluções →</button><div class="solution-detail-actions"><button class="solution-action secondary" data-solution-confirm-close>Fechar</button>'+(solutionConfirmation.type==='activate'&&configurable?action('configure','Configurar'):'')+'</div></section></div>':'');
 }
 function renderSolutionsPage(page){return paymentConfigProvider&&solutionSelected===paymentConfigProvider?renderPaymentConfig():solutionSelected?renderSolutionDetail():page==='Minhas Soluções'?renderMySolutions():renderSolutionCenter()}
 function bindSolutions(target,page){
  if(!['Central de Soluções','Soluções Nativas','Soluções Externas','Minhas Soluções'].includes(page))return;
  target.querySelectorAll('[data-solution-nav]').forEach(b=>b.addEventListener('click',()=>{solutionSelected=null;navigate(b.dataset.solutionNav)}));
- target.querySelectorAll('[data-solution-open]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.solutionOpen;const solution=solutionCatalog.find(x=>x.id===id);if(paymentConfigProviders.includes(id)){payConfigureStart(id);return}if(solution?.route){solutionSelected=null;navigate(solution.route);return}paymentConfigProvider=null;solutionSelected=id;renderActiveModule(page)}));
- target.querySelector('[data-solution-back]')?.addEventListener('click',()=>{paymentConfigProvider=null;solutionSelected=null;renderActiveModule(page)});
+ target.querySelectorAll('[data-solution-open]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.solutionOpen;solutionConfirmation=null;paymentConfigProvider=null;solutionSelected=id;renderActiveModule(page);routeUpdate()}));
+ target.querySelector('[data-solution-back]')?.addEventListener('click',()=>{solutionConfirmation=null;paymentConfigProvider=null;solutionSelected=null;renderActiveModule(page);routeUpdate()});
+ target.querySelector('[data-solution-confirm-close]')?.addEventListener('click',()=>{solutionConfirmation=null;renderActiveModule(page)});
+ target.querySelector('[data-solution-confirm-my]')?.addEventListener('click',()=>{solutionConfirmation=null;navigate('Minhas Soluções');solutionMyFilter='Todas';renderActiveModule('Minhas Soluções')});
  target.querySelector('#solutionSearch')?.addEventListener('input',e=>{solutionQuery=e.target.value;const pos=e.target.selectionStart;renderActiveModule(page);const input=document.getElementById('solutionSearch');input?.focus();if(pos!==null&&input?.type!=='search')input?.setSelectionRange(pos,pos)});
  target.querySelector('#solutionCategory')?.addEventListener('change',e=>{solutionFilter=e.target.value;renderActiveModule(page)});
  target.querySelectorAll('[data-solution-category]').forEach(b=>b.addEventListener('click',()=>{solutionFilter=b.dataset.solutionCategory;renderActiveModule(page)}));
  target.querySelectorAll('[data-solution-myfilter]').forEach(b=>b.addEventListener('click',()=>{solutionMyFilter=b.dataset.solutionMyfilter;renderActiveModule(page)}));
  target.querySelectorAll('[data-solution-action]').forEach(b=>b.addEventListener('click',()=>{
   const id=b.dataset.solutionId,action=b.dataset.solutionAction,previous=solutionState[id]||{};
-  if(action==='request'){toast('Solicitação disponível mediante contratação comercial.');return}
-  if(action==='cancel-request')delete solutionState[id];
-  if(action==='activate'||action==='enable'){const solution=solutionCatalog.find(x=>x.id===id);if(paymentConfigProviders.includes(id)){payConfigureStart(id);return}if(solution?.route){solutionSelected=null;navigate(solution.route);return}toast('Integração necessária para ativar esta solução.');return}
-  if(action==='disable'){toast('A desativação depende da integração com a solução.');return}
-  if(action==='configure'&&paymentConfigProviders.includes(id)){payConfigureStart(id);return}
-  if(action==='configure'){const solution=solutionCatalog.find(x=>x.id===id);if(solution?.route){solutionSelected=null;navigate(solution.route);return}toast('Configuração não disponível para esta solução.');return}
-  solutionSave();toast('Configuração atualizada neste navegador.');renderActiveModule(page);
+
+  const x=solutionCatalog.find(v=>v.id===id);if(!x)return;
+  if(action==='configure'){solutionConfigure(id);return}
+  if(action==='request'){solutionState[id]={...previous,status:'requested',configured:false};solutionConfirmation={id,type:'request'}}
+  else if(action==='cancel-request'){delete solutionState[id];solutionConfirmation=null}
+  else if(action==='activate'||action==='enable'){
+   if(solutionNeedsContract(x))return;
+   solutionState[id]={...previous,status:'active',configured:false};solutionConfirmation={id,type:'activate'};
+   if(paymentConfigProviders.includes(id)){const c=paymentConfigData(id);paymentConfigSave(id,{...c,providerStatus:'inactive',displayName:c.displayName||x.name})}
+  }else if(action==='disable'){
+   if(!window.confirm('Desativar '+x.name+'?'))return;
+   solutionState[id]={...previous,status:'inactive'};solutionConfirmation=null;
+   if(paymentConfigProviders.includes(id)){const c=paymentConfigData(id);paymentConfigSave(id,{...c,providerStatus:'inactive'})}
+  }
+  solutionSave();renderActiveModule(page);
  }));
 }
 function renderLanding(page){
